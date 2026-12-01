@@ -8,14 +8,14 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-22 19:25-0300\n"
+"POT-Creation-Date: 2026-12-01 16:00-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: src/terrascope/core/cli.py:59
 msgid ""
@@ -950,7 +950,7 @@ msgstr ""
 msgid "FETCHING OTHER RADAR TIMES"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:171 src/terrascope/core/main.py:67
+#: src/terrascope/core/app/rendering.py:179 src/terrascope/core/main.py:67
 msgid "UNAVAILABLE:"
 msgstr ""
 
@@ -1002,9 +1002,9 @@ msgid "/ or click to search"
 msgstr ""
 
 #: src/terrascope/core/app/lifecycle.py:38
-#: src/terrascope/core/app/rendering.py:112
-#: src/terrascope/core/app/rendering.py:162
-#: src/terrascope/core/app/rendering.py:177
+#: src/terrascope/core/app/rendering.py:119
+#: src/terrascope/core/app/rendering.py:169
+#: src/terrascope/core/app/rendering.py:185
 msgid "BORDERS"
 msgstr ""
 
@@ -1031,109 +1031,109 @@ msgstr ""
 msgid "SEARCH PLANE"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:83
-#: src/terrascope/core/app/rendering.py:124
+#: src/terrascope/core/app/rendering.py:90
+#: src/terrascope/core/app/rendering.py:131
 #: src/terrascope/core/ui/dialogs.py:215
 msgid "FAILED"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:83
+#: src/terrascope/core/app/rendering.py:90
 #: src/terrascope/layers/weather/config.py:188
-#: src/terrascope/layers/weather/layer.py:917
+#: src/terrascope/layers/weather/layer.py:921
 msgid "UNAVAILABLE"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:83
+#: src/terrascope/core/app/rendering.py:90
 msgid "ERROR"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:98
+#: src/terrascope/core/app/rendering.py:105
 msgid "AIRCRAFT"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:99
+#: src/terrascope/core/app/rendering.py:106
 #: src/terrascope/layers/weather/config.py:130
 msgid "RADAR"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:100
+#: src/terrascope/core/app/rendering.py:107
 #: src/terrascope/core/ui/dialogs.py:199
 msgid "CITY WEATHER"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:101
+#: src/terrascope/core/app/rendering.py:108
 msgid "RADAR HISTORY"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:110
+#: src/terrascope/core/app/rendering.py:117
 msgid "COUNTRIES"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:114
+#: src/terrascope/core/app/rendering.py:121
 msgid "PLACES"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:116
+#: src/terrascope/core/app/rendering.py:123
 #: src/terrascope/core/ui/dialogs.py:209
 msgid "AIRPORTS"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:124
+#: src/terrascope/core/app/rendering.py:131
 msgid "DOWNLOAD"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:130
+#: src/terrascope/core/app/rendering.py:137
 msgid "LOADING"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:135
-#: src/terrascope/core/app/rendering.py:140
-#: src/terrascope/core/app/rendering.py:179
-#: src/terrascope/core/app/rendering.py:181
+#: src/terrascope/core/app/rendering.py:142
+#: src/terrascope/core/app/rendering.py:147
+#: src/terrascope/core/app/rendering.py:187
+#: src/terrascope/core/app/rendering.py:189
 #: src/terrascope/core/ui/dialogs.py:220
-#: src/terrascope/layers/weather/layer.py:575
-#: src/terrascope/layers/weather/layer.py:588
+#: src/terrascope/layers/weather/layer.py:579
+#: src/terrascope/layers/weather/layer.py:592
 msgid "RADAR UNAVAILABLE"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:144
+#: src/terrascope/core/app/rendering.py:151
 msgid "STATE/PROVINCE BORDERS (~25MB)?  "
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:145
+#: src/terrascope/core/app/rendering.py:152
 msgid "[Y YES]"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:147
+#: src/terrascope/core/app/rendering.py:154
 msgid "[N NO]"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:171
+#: src/terrascope/core/app/rendering.py:179
 #: src/terrascope/core/app/runtime.py:58
 msgid "FAILED:"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:182
+#: src/terrascope/core/app/rendering.py:190
 msgid " [R RETRY]"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:255
+#: src/terrascope/core/app/rendering.py:263
 msgid "TZ"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:325
+#: src/terrascope/core/app/rendering.py:339
 msgid "SEARCH"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:329
+#: src/terrascope/core/app/rendering.py:343
 msgid "FILTER"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:339
+#: src/terrascope/core/app/rendering.py:353
 msgid "SCROLL"
 msgstr ""
 
-#: src/terrascope/core/app/rendering.py:404
+#: src/terrascope/core/app/rendering.py:435
 msgid "RESIZING"
 msgstr ""
 
@@ -1141,100 +1141,112 @@ msgstr ""
 msgid "PROVINCE BORDERS"
 msgstr ""
 
-#: src/terrascope/core/app/shared.py:86
+#: src/terrascope/core/app/shared.py:91
 msgid "Terminal too small"
 msgstr ""
 
-#: src/terrascope/core/app/shared.py:87
+#: src/terrascope/core/app/shared.py:92
 msgid "Loading map data; first run may download Natural Earth files..."
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:96
+#: src/terrascope/core/ui/constants.py:101
 msgid "PAN"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:97
+#: src/terrascope/core/ui/constants.py:102
 msgid "ZOOM"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:98
+#: src/terrascope/core/ui/constants.py:103
 msgid "ABOUT"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:99
+#: src/terrascope/core/ui/constants.py:104
 msgid "QUIT"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:110
+#: src/terrascope/core/ui/constants.py:115
 #: src/terrascope/core/ui/dialogs.py:203
 msgid "WORLD MAP"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:112
+#: src/terrascope/core/ui/constants.py:117
 msgid "SHOW PANEL"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:114
+#: src/terrascope/core/ui/constants.py:119
 msgid "HIDE PANEL"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:116
+#: src/terrascope/core/ui/constants.py:121
 msgid "CLICK A MARKER"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:116
+#: src/terrascope/core/ui/constants.py:121
 msgid "to inspect its"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:116
+#: src/terrascope/core/ui/constants.py:121
 msgid "information."
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:159
+#: src/terrascope/core/ui/constants.py:164
 msgid "TIMEZONE"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:175
+#: src/terrascope/core/ui/constants.py:180
 msgid "> search all timezones"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:181
+#: src/terrascope/core/ui/constants.py:186
 msgid "no match"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:220
+#: src/terrascope/core/ui/constants.py:189
+msgid "SEARCH PLACES"
+msgstr ""
+
+#: src/terrascope/core/ui/constants.py:191
+msgid "> search cities"
+msgstr ""
+
+#: src/terrascope/core/ui/constants.py:193
+msgid "loading places..."
+msgstr ""
+
+#: src/terrascope/core/ui/constants.py:232
 msgid "A live map of the world, drawn in braille, right in your terminal."
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:222
+#: src/terrascope/core/ui/constants.py:234
 msgid "Esc/click outside: close"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:224
+#: src/terrascope/core/ui/constants.py:236
 msgid "? to reopen this guide"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:226
+#: src/terrascope/core/ui/constants.py:238
 msgid "[ DON'T SHOW AGAIN ]"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:237
+#: src/terrascope/core/ui/constants.py:249
 msgid "EXPLORE"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:240
+#: src/terrascope/core/ui/constants.py:252
 msgid "CONTROLS"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:241
+#: src/terrascope/core/ui/constants.py:253
 msgid "WASD / arrows pan   ·   + / - zoom   ·   0 reset   ·   drag to pan"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:242
+#: src/terrascope/core/ui/constants.py:254
 msgid "/ search   ·   O filter   ·   Esc clear   ·   H panel   ·   Q quit"
 msgstr ""
 
-#: src/terrascope/core/ui/constants.py:243
+#: src/terrascope/core/ui/constants.py:255
 msgid "Click markers to inspect them; use < and > when markers overlap."
 msgstr ""
 
@@ -1310,23 +1322,23 @@ msgstr ""
 msgid "of"
 msgstr ""
 
-#: src/terrascope/core/ui/layout.py:99
+#: src/terrascope/core/ui/layout.py:104
 msgid "network/DNS unavailable"
 msgstr ""
 
-#: src/terrascope/core/ui/layout.py:101
+#: src/terrascope/core/ui/layout.py:106
 msgid "request timed out"
 msgstr ""
 
-#: src/terrascope/core/ui/layout.py:107
+#: src/terrascope/core/ui/layout.py:112
 msgid "download failed"
 msgstr ""
 
-#: src/terrascope/core/ui/layout.py:364 src/terrascope/core/ui/layout.py:389
+#: src/terrascope/core/ui/layout.py:387 src/terrascope/core/ui/layout.py:412
 msgid "LEFT"
 msgstr ""
 
-#: src/terrascope/core/ui/layout.py:364 src/terrascope/core/ui/layout.py:389
+#: src/terrascope/core/ui/layout.py:387 src/terrascope/core/ui/layout.py:412
 msgid "BOTTOM"
 msgstr ""
 
@@ -1357,19 +1369,19 @@ msgstr ""
 msgid "CITY"
 msgstr ""
 
-#: src/terrascope/layers/basemap/layer.py:197
+#: src/terrascope/layers/basemap/layer.py:203
 msgid "LOADING PLACE NAMES"
 msgstr ""
 
-#: src/terrascope/layers/basemap/layer.py:292
+#: src/terrascope/layers/basemap/layer.py:326
 msgid "PROVINCES"
 msgstr ""
 
-#: src/terrascope/layers/basemap/layer.py:293
+#: src/terrascope/layers/basemap/layer.py:327
 msgid "ON"
 msgstr ""
 
-#: src/terrascope/layers/basemap/layer.py:293
+#: src/terrascope/layers/basemap/layer.py:327
 msgid "OFF"
 msgstr ""
 
@@ -1589,8 +1601,8 @@ msgstr ""
 
 #: src/terrascope/layers/flights/layer.py:337
 #: src/terrascope/layers/flights/layer.py:339
-#: src/terrascope/layers/weather/layer.py:576
-#: src/terrascope/layers/weather/layer.py:586
+#: src/terrascope/layers/weather/layer.py:580
+#: src/terrascope/layers/weather/layer.py:590
 msgid "LIVE"
 msgstr ""
 
@@ -1683,7 +1695,7 @@ msgstr ""
 
 #: src/terrascope/layers/flights/settings.py:103
 #: src/terrascope/layers/weather/config.py:208
-#: src/terrascope/layers/weather/layer.py:899
+#: src/terrascope/layers/weather/layer.py:903
 msgid "SOURCE"
 msgstr ""
 
@@ -1742,7 +1754,7 @@ msgstr ""
 
 #: src/terrascope/layers/weather/config.py:136
 #: src/terrascope/layers/weather/layer.py:115
-#: src/terrascope/layers/weather/layer.py:222
+#: src/terrascope/layers/weather/layer.py:219
 msgid "FORECAST"
 msgstr ""
 
@@ -1896,6 +1908,8 @@ msgid "POPULATION"
 msgstr ""
 
 #: src/terrascope/layers/weather/config.py:204
+#: src/terrascope/layers/weather/forecast.py:325
+#: src/terrascope/layers/weather/forecast.py:335
 msgid "TEMP"
 msgstr ""
 
@@ -2021,7 +2035,7 @@ msgid "ICONS  "
 msgstr ""
 
 #: src/terrascope/layers/weather/forecast.py:284
-#: src/terrascope/layers/weather/forecast.py:323
+#: src/terrascope/layers/weather/forecast.py:332
 msgid "clear"
 msgstr ""
 
@@ -2034,7 +2048,7 @@ msgid "cloudy"
 msgstr ""
 
 #: src/terrascope/layers/weather/forecast.py:284
-#: src/terrascope/layers/weather/forecast.py:324
+#: src/terrascope/layers/weather/forecast.py:333
 msgid "fog"
 msgstr ""
 
@@ -2043,12 +2057,12 @@ msgid "drizzle"
 msgstr ""
 
 #: src/terrascope/layers/weather/forecast.py:285
-#: src/terrascope/layers/weather/forecast.py:325
+#: src/terrascope/layers/weather/forecast.py:334
 msgid "rain"
 msgstr ""
 
 #: src/terrascope/layers/weather/forecast.py:285
-#: src/terrascope/layers/weather/forecast.py:325
+#: src/terrascope/layers/weather/forecast.py:334
 msgid "snow"
 msgstr ""
 
@@ -2071,7 +2085,7 @@ msgid ""
 msgstr ""
 
 #: src/terrascope/layers/weather/forecast.py:299
-#: src/terrascope/layers/weather/forecast.py:319
+#: src/terrascope/layers/weather/forecast.py:328
 msgid "CLICK A CITY NAME"
 msgstr ""
 
@@ -2079,51 +2093,49 @@ msgstr ""
 msgid "its icon and temperature appear on the map, its forecast fills this box."
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:320
-msgid "to show its forecast here."
-msgstr ""
-
-#: src/terrascope/layers/weather/forecast.py:322
-msgid "ICONS"
-msgstr ""
-
-#: src/terrascope/layers/weather/forecast.py:323
-msgid "partly"
-msgstr ""
-
-#: src/terrascope/layers/weather/forecast.py:324
-msgid "cloud"
-msgstr ""
-
 #: src/terrascope/layers/weather/forecast.py:325
-msgid "storm"
-msgstr ""
-
-#: src/terrascope/layers/weather/forecast.py:326
-msgid "TEMP "
-msgstr ""
-
-#: src/terrascope/layers/weather/forecast.py:326
-msgid "COLD "
-msgstr ""
-
-#: src/terrascope/layers/weather/forecast.py:328
-msgid " HOT"
-msgstr ""
-
-#: src/terrascope/layers/weather/forecast.py:329
+#: src/terrascope/layers/weather/forecast.py:336
 msgid "RANGE"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:329
-msgid "▼ low → ▲ high"
-msgstr ""
-
-#: src/terrascope/layers/weather/forecast.py:330
+#: src/terrascope/layers/weather/forecast.py:325
+#: src/terrascope/layers/weather/forecast.py:337
 msgid "CHART"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:330
+#: src/terrascope/layers/weather/forecast.py:329
+msgid "to show its forecast here."
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:331
+msgid "ICONS"
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:332
+msgid "partly"
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:333
+msgid "cloud"
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:334
+msgid "storm"
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:335
+msgid "COLD "
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:335
+msgid " HOT"
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:336
+msgid "▼ low → ▲ high"
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:337
 msgid "hourly temperature"
 msgstr ""
 
@@ -2135,51 +2147,51 @@ msgstr ""
 msgid "CITY INFO"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:253
+#: src/terrascope/layers/weather/layer.py:250
 msgid "FORECAST UNAVAILABLE"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:357
+#: src/terrascope/layers/weather/layer.py:354
 msgid "LOADING WEATHER PLACES"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:359
+#: src/terrascope/layers/weather/layer.py:356
 msgid "CITY LIST UNAVAILABLE · RETRYING"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:364
-#: src/terrascope/layers/weather/layer.py:368
+#: src/terrascope/layers/weather/layer.py:361
+#: src/terrascope/layers/weather/layer.py:365
 msgid "UPDATING CITY WEATHER"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:366
+#: src/terrascope/layers/weather/layer.py:363
 msgid "WEATHER UNAVAILABLE · RETRYING"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:370
-#: src/terrascope/layers/weather/layer.py:592
+#: src/terrascope/layers/weather/layer.py:367
+#: src/terrascope/layers/weather/layer.py:596
 msgid "LOADING RADAR"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:372
+#: src/terrascope/layers/weather/layer.py:369
 msgid "RADAR UNAVAILABLE · RETRYING"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:374
+#: src/terrascope/layers/weather/layer.py:371
 msgid "LOADING EARTHQUAKES"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:572
-#: src/terrascope/layers/weather/layer.py:583
+#: src/terrascope/layers/weather/layer.py:576
+#: src/terrascope/layers/weather/layer.py:587
 msgid "CACHED"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:616
+#: src/terrascope/layers/weather/layer.py:620
 #, python-brace-format
 msgid "{age} AGO"
 msgstr ""
 
-#: src/terrascope/layers/weather/layer.py:962
+#: src/terrascope/layers/weather/layer.py:966
 #, python-brace-format
 msgid "{sources}: weather of {city}"
 msgstr ""

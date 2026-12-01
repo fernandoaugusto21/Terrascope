@@ -185,6 +185,13 @@ DROPDOWN_INACTIVE_MARK = "  "
 
 DROPDOWN_NO_MATCH = _("no match")
 
+# Place search (the / key outside the Planes tab), drawn as the same dropdown.
+PLACE_SEARCH_TITLE = _("SEARCH PLACES")
+
+PLACE_SEARCH_PLACEHOLDER = _("> search cities")
+
+PLACE_SEARCH_LOADING = _("loading places...")
+
 _IGNORED_ZONE_PREFIXES = ("Etc/", "posix/", "right/")
 
 GITHUB_URL = UI["github_url"]

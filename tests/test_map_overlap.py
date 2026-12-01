@@ -145,6 +145,7 @@ class _App(RenderingMixin, LifecycleMixin, InputMixin):
         self.selected_timezone = None
         self.controls_expanded = False
         self.tz_dropdown_open = False
+        self.place_search_open = False
         self.tz_query = ""
         self.tz_index = 0
         self.forecast_scroll = 0
