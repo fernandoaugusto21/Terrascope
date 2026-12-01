@@ -86,7 +86,7 @@ def test_ctrl_c_as_a_key_stops_from_anywhere_as_an_interrupt(welcome, mode):
     from terrascope.core.app.input import InputMixin
 
     app = types.SimpleNamespace(running=True, interrupted=False, welcome_visible=welcome, mode=mode,
-                                tz_dropdown_open=False, _drag=None)
+                                tz_dropdown_open=False, place_search_open=False, _drag=None)
     InputMixin.handle_key(app, 3)
     assert 3 in KEYS["interrupt"]
     assert app.running is False and app.interrupted is True

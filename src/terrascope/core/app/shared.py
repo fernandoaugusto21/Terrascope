@@ -12,8 +12,12 @@ from terrascope.core.i18n import _
 from terrascope.core.layer import PanelBox
 from terrascope.core.ui import (
     DIM_ATTR,
+    DROPDOWN_NO_MATCH,
     GITHUB_URL,
     MAP_EDGE_PAD_Y,
+    PLACE_SEARCH_LOADING,
+    PLACE_SEARCH_PLACEHOLDER,
+    PLACE_SEARCH_TITLE,
     ColorManager,
     Layout,
     concise_error_message,
