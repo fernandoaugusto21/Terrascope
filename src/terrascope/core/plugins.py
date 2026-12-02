@@ -101,12 +101,15 @@ def origin_of(entry_point: Any) -> str:
     return f"plugin:{name or 'unknown'}"
 
 def load_layer_classes() -> list[tuple[type, str]]:
-    """Layer subclasses from the "terrascope.layers" group, as (class, origin).
-    An entry point that fails to load or is not a Layer subclass is skipped."""
+    """Layer subclasses from the "terrascope.layers" group, as (class, origin),
+    sorted by entry point name: that is their draw order (first = underneath),
+    the same whichever installed package registers each one, so plugins split
+    over several packages can rely on it. An entry point that fails to load or is
+    not a Layer subclass is skipped."""
     from terrascope.core.layer import Layer  # imported late: see module header
 
     loaded: list[tuple[type, str]] = []
-    for entry_point in discover(LAYER_GROUP):
+    for entry_point in sorted(discover(LAYER_GROUP), key=lambda entry_point: str(entry_point.name)):
         origin = origin_of(entry_point)
         try:
             layer_class = entry_point.load()

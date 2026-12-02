@@ -1,0 +1,34 @@
+2026-12-02 15:26:27,506 WARNING ignoring layer plugin broken-import (plugin:terrascope-demo): missing module
+2026-12-02 15:26:27,507 WARNING ignoring layer plugin not-layer (plugin:terrascope-demo): <class 'test_plugins.NotALayer'> is not a subclass of Layer
+2026-12-02 15:26:27,508 WARNING ignoring layer plugin BrokenInitLayer (plugin:terrascope-demo): could not start it: no sensor
+2026-12-02 15:26:27,509 WARNING ignoring layer plugin Impostor (plugin:terrascope-demo): name 'flights' is already used
+2026-12-02 15:26:27,510 WARNING ignoring layer plugin AppKeyLayer (plugin:terrascope-demo): toggle key 'r' is used by the app or a built-in layer
+2026-12-02 15:26:27,512 WARNING ignoring layer plugin KeyClashLayer (plugin:terrascope-demo): toggle key 'P' is used by the app or a built-in layer
+2026-12-02 15:26:27,513 WARNING ignoring layer plugin SecondDemo (plugin:terrascope-demo): toggle key 'j' is already used by layer 'demo'
+2026-12-02 15:26:27,514 WARNING ignoring layer plugin KeyClash (plugin:terrascope-demo): toggle key 'k' is used by the app or a built-in layer
+2026-12-02 15:26:27,515 WARNING ignoring layer plugin KeyClash (plugin:terrascope-demo): toggle key 'c' is used by the app or a built-in layer
+2026-12-02 15:26:27,516 WARNING ignoring layer plugin KeyClash (plugin:terrascope-demo): toggle key 'e' is used by the app or a built-in layer
+2026-12-02 15:26:27,517 WARNING ignoring layer plugin KeyClash (plugin:terrascope-demo): toggle key 'l' is used by the app or a built-in layer
+2026-12-02 15:26:27,518 WARNING ignoring layer plugin OddKey (plugin:terrascope-demo): toggle key must be one character, got 5
+2026-12-02 15:26:27,519 WARNING ignoring layer plugin OddKey (plugin:terrascope-demo): toggle key must be one character, got b'k'
+2026-12-02 15:26:27,520 WARNING ignoring layer plugin OddKey (plugin:terrascope-demo): toggle key must be one visible character, got 'jk'
+2026-12-02 15:26:27,521 WARNING ignoring layer plugin OddKey (plugin:terrascope-demo): toggle key must be one visible character, got ' '
+2026-12-02 15:26:27,522 WARNING ignoring layer plugin OddKey (plugin:terrascope-demo): toggle key must be one visible character, got '\n'
+2026-12-02 15:26:27,523 WARNING ignoring layer plugin OddKey (plugin:terrascope-demo): toggle key must be one visible character, got 'ñ'
+2026-12-02 15:26:27,524 WARNING ignoring layer plugin InitKey (plugin:terrascope-demo): toggle key must be one character, got 7
+2026-12-02 15:26:27,526 WARNING ignoring a tab from bad (plugin:terrascope-demo): color must be #rrggbb, got 'red'
+2026-12-02 15:26:27,527 WARNING ignoring a tab from bad (plugin:terrascope-demo): detailed must be true or false, got 1
+2026-12-02 15:26:27,528 WARNING ignoring a tab from bad (plugin:terrascope-demo): provinces must be true or false, got 'yes'
+2026-12-02 15:26:27,528 WARNING ignoring a tab from bad (plugin:terrascope-demo): layers must be a list of layer names
+2026-12-02 15:26:27,529 WARNING ignoring a tab from bad (plugin:terrascope-demo): layers must be a list of layer names
+2026-12-02 15:26:27,530 WARNING ignoring a tab from bad (plugin:terrascope-demo): label must not be empty
+2026-12-02 15:26:27,530 WARNING ignoring a tab from bad (plugin:terrascope-demo): tab name 'MAP' is already used
+2026-12-02 15:26:27,531 WARNING ignoring a tab from bad (plugin:terrascope-demo): tab name '3' must not be only digits (digits pick a tab by number)
+2026-12-02 15:26:27,532 WARNING ignoring a tab from bad (plugin:terrascope-demo): name must not be empty
+2026-12-02 15:26:27,533 WARNING ignoring a tab from bad (plugin:terrascope-demo): unknown keys: unknown_key
+2026-12-02 15:26:27,534 WARNING ignoring a tab from bad (plugin:terrascope-demo): tab 'demo' view: lat must be between -58 and 84 (the map's latitude range), got 95
+2026-12-02 15:26:27,534 WARNING ignoring a tab from bad (plugin:terrascope-demo): tab 'demo' view: lat must be between -58 and 84 (the map's latitude range), got -70
+2026-12-02 15:26:27,535 WARNING ignoring a tab from bad (plugin:terrascope-demo): tab 'demo' view: lon must be a number, got 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+2026-12-02 15:26:27,536 WARNING ignoring a tab from bad (plugin:terrascope-demo): a tab must be a mapping of keys to values
+2026-12-02 15:26:27,537 WARNING ignoring a tab from b (plugin:terrascope-demo): tab name 'DEMO' is already used
+2026-12-02 15:26:27,537 WARNING ignoring tab plugin explode (plugin:terrascope-demo): boom
