@@ -399,8 +399,8 @@ the keys of `app.keys` in `default.yaml` (for example `q`, `h`, `o`, `w`, `a`, `
 earthquakes, `l` day/night look). Two built-in layers with one key still stop the app
 with an error. Pick a letter that none of these uses, and check the list with
 `terrascope --list-keys` and `--list-layers`.
-Plugin layers are drawn on top of the built-in ones, in the order their
-entry points are found.
+Plugin layers are drawn on top of the built-in ones, sorted by entry point name
+(first = underneath), whichever installed package registers each one.
 
 ## Screenshots
 

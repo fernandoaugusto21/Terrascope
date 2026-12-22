@@ -83,6 +83,21 @@ def test_plugin_layer_is_added_after_built_ins(entry_points, fake_entry_point):
     assert isinstance(layers[-1], DemoLayer)
 
 
+def test_plugin_layers_are_drawn_in_entry_point_name_order_across_packages(entry_points, fake_entry_point):
+    """Two packages, listed in either order: the draw order is by name, not by package."""
+    rain = type("RainDemo", (DemoLayer,), {"name": "b_rain", "toggle_key": "j"})
+    radar = type("RadarDemo", (DemoLayer,), {"name": "c_radar", "toggle_key": "v"})
+    outlines = type("OutlineDemo", (DemoLayer,), {"name": "a_outlines", "toggle_key": "m"})
+    for order in ((0, 1), (1, 0)):
+        packages = [
+            [fake_entry_point("b_rain", rain, dist="shared"), fake_entry_point("a_outlines", outlines, dist="shared")],
+            [fake_entry_point("c_radar", radar, dist="regional")],
+        ]
+        entry_points[plugins.LAYER_GROUP] = packages[order[0]] + packages[order[1]]
+        names = [layer.name for layer in registry.build_layers()]
+        assert names[-3:] == ["a_outlines", "b_rain", "c_radar"]
+
+
 def test_broken_entry_point_is_skipped(entry_points, fake_entry_point, caplog):
     entry_points[plugins.LAYER_GROUP] = [
         fake_entry_point("broken-import", ImportError("missing module")),

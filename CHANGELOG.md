@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Draw plugin layers in entry point name order, whichever installed package registers each one. Before, they came in discovery order, which follows the packages: a plugin split over several packages could not rely on its layers' order.
 - Merge upstream `main` (a-shygun/Terrascope#26 Windows support, #18 place search, #29 Homebrew): the place search (`/` outside the Planes tab) opens on every other tab, plugin tabs included, and its title, prompt and loading text are translated (`pt_BR`). Test stubs gain `place_search_open`.
 - The left side panel grows on a wide terminal: `ui.panel_width` (32) is its width up to `ui.panel_grow_from` (160) columns, then it gains one column per 4 more terminal columns, up to `ui.panel_max_width` (44). The map keeps the room it had as the narrowest map. In a widened panel an info box's label column is the longest label shown (at most 16), not a fixed 12, so its values get the extra width. Narrow terminals lay out as before.
 - Lay out the map legend in rows: a line whose colour key does not fit wraps between its items onto more rows, never inside one, and the title with its on/off switch stays on the first row. Rows are at most `map.legend.max_width_fraction` (0.5) of the map wide, and never narrower than `map.legend.min_width` (32) columns; a title wider than that wraps at its spaces. Lines leave the legend only when the rows run out (the last ones first), or when a status line keeps the rows clear. Consecutive title-only lines share one row, joined by " · ".
