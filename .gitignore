@@ -17,3 +17,4 @@ dist/
 
 # Compiled translation catalogues (built from the .po files by hatch_build.py)
 *.mo
+.cache-test/
