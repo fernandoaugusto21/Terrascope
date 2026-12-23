@@ -224,6 +224,7 @@ class _MapArea:
         self.water = MAP_CONFIG["water_color"]
         self.land = MAP_CONFIG["land_color"]
         self.grid = background_grid(frame, self.water, self.land)
+        self.base_grid = self.grid   # water and land only: the background of text drawn over the map
         overrides: dict[tuple[int, int], str] = {}
         for layer_render in frame.layers:
             if layer_render.bg_cells:
@@ -256,6 +257,14 @@ class _MapArea:
 
     def bg_at(self, row: int, col: int) -> str | None:
         return self.bg_row(row)[col]
+
+    def text_bg_at(self, row: int, col: int) -> str | None:
+        """Background of text over the map (legend, scale bar, slider, credits): the water or land
+        under it, never a colour a layer painted there (a yellow warning area, heavy rain), so the
+        text keeps the contrast it has on the plain map."""
+        if row < len(self.base_grid) and len(self.base_grid[row]) >= self.width:
+            return self.base_grid[row][col]
+        return self._fallback[col]
 
     def put(
         self, row: int, col: int, text: str, color: str, bg: str | None, extra: int = 0
@@ -601,7 +610,7 @@ def draw_map_legend(area: _MapArea, placed) -> list[tuple[int, int, int, str]]:
             hits.append((area.top + row, area.left + col, area.left + col + total, action))
         for text, color, extra in segments:
             for char in text:
-                area.put(row, col, char, color or LEGEND_TEXT_COLOR, area.bg_at(row, col), extra)
+                area.put(row, col, char, color or LEGEND_TEXT_COLOR, area.text_bg_at(row, col), extra)
                 col += 1
     return hits
 
@@ -649,12 +658,11 @@ def _put_on_map(
     area: _MapArea, row: int, col: int, text: str, color: str = LEGEND_TEXT_COLOR, extra: int = 0
 ) -> None:
     """Draw text on the map one cell at a time, each cell keeping the map's own
-    background colour at that spot (so the text never sits on a different
-    background than the map terrascope it)."""
+    water or land colour at that spot (not a layer's background: see text_bg_at)."""
     for offset, char in enumerate(text):
         x = col + offset
         if 0 <= x < area.width:
-            area.put(row, x, char, color, area.bg_at(row, x), extra)
+            area.put(row, x, char, color, area.text_bg_at(row, x), extra)
 
 def _scale_text(frame: Frame, center_lat: float, width: int) -> str | None:
     scale = compute_scale_bar(frame.lon_span, frame.render_width, center_lat, width - 2)
