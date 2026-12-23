@@ -368,10 +368,57 @@ def _touches_cells(cells, row: int, start: int, length: int) -> bool:
     end = start + length
     return any(r == row and first < end and start < stop for r, first, stop in cells)
 
+def _label_units(markers) -> list[list]:
+    """A layer's label markers in runs: the labels that follow one another on one
+    row, each starting where the last ended or one cell after it (a name and its
+    temperature icon, a region name and its badge, a row of radar cells). A run
+    is kept or left out whole."""
+    units: list[list] = []
+    for marker in markers:
+        if not marker.label:
+            continue
+        if units:
+            last = units[-1][-1]
+            end = int(last.x) + len(last.label)
+            if int(marker.y) == int(last.y) and end <= int(marker.x) <= end + 1:
+                units[-1].append(marker)
+                continue
+        units.append([marker])
+    return units
+
+def _is_text(unit) -> bool:
+    """A run with a letter or digit is text; cells and icons (" ", half blocks) are not."""
+    return any(char.isalnum() for marker in unit for char in marker.label)
+
+def _unit_span(unit) -> tuple[int, int, int]:
+    """(row, first col, end col) of a run of labels."""
+    first = int(unit[0].x)
+    return int(unit[0].y), first, int(unit[-1].x) + len(unit[-1].label)
+
 def _draw_markers_pass(area: _MapArea, labels: bool, keep_clear=()) -> None:
+    # Text taken by the labels of the layers drawn so far: (row, first col, end col).
+    # A text run of a later layer that overlaps one of them, or touches it without a
+    # blank cell between, is left out whole, so two names never run into one
+    # ("Embu das ArteCampo Limpo"); the layer drawn first keeps its name. A
+    # selected label is always drawn. A layer places its own labels (see
+    # _label_units), so runs of one layer are not checked against each other.
+    taken: list[tuple[int, int, int]] = []
     for layer_render in area.frame.layers:
+        skipped: set[int] = set()
+        if labels:
+            mine: list[tuple[int, int, int]] = []
+            for unit in _label_units(layer_render.markers):
+                if not _is_text(unit):
+                    continue
+                row, first, end = _unit_span(unit)
+                if (not any(marker.selected for marker in unit)
+                        and _touches_cells(taken, row, first - 1, end - first + 2)):
+                    skipped.update(id(marker) for marker in unit)
+                    continue
+                mine.append((row, first, end))
+            taken.extend(mine)
         for marker in layer_render.markers:
-            if bool(marker.label) != labels:
+            if bool(marker.label) != labels or id(marker) in skipped:
                 continue
             x = int(marker.x)
             y = int(marker.y)
