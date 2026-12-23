@@ -32,7 +32,7 @@ def test_a_day_without_hours_shows_its_periods_in_place_of_the_chart():
     lines = forecast_lines([_day(periods=PERIODS)], 30)
     assert len(lines) == FORECAST_ROWS
     chart = lines[3]
-    assert _text(chart).startswith(weather_icon(0)[0] + "Morn")
+    assert _text(chart).startswith(weather_icon(0)[0] + " Morn")
     for period in PERIODS:
         assert weather_icon(period["code"])[0] in _text(chart)
     assert len(_text(chart)) == 30  # cut and padded to the column
@@ -71,3 +71,10 @@ def test_many_periods_never_run_past_the_column_and_the_width_is_used_to_the_end
     assert len(_text(_periods_row(many, 20))) == 20
     four = _periods_row(PERIODS + [{"name": "Overnight", "code": 1}], 41)
     assert len(_text(four)) == 41 and "Overni" in _text(four)
+
+
+def test_the_icon_is_followed_by_a_space_so_a_wide_icon_does_not_cover_the_name():
+    # Terminals draw the icons two cells wide: without the space, "☀Manhã" showed as "☀anhã".
+    text = _text(_periods_row(PERIODS, 30))
+    for period in PERIODS:
+        assert weather_icon(period["code"])[0] + " " + period["name"][:5] in text
