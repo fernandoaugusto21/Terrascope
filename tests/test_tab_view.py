@@ -13,6 +13,7 @@ from terrascope.core import config, plugins
 from terrascope.core.app import input as input_module
 from terrascope.core.app.input import InputMixin
 from terrascope.core.config import CFG, ConfigError, parse_tab_view
+from terrascope.core.layer import Layer
 from terrascope.core.tabs import Tab, _build
 from terrascope.core.view import CELL_ASPECT, calculate_viewport, clamp_center, viewport_aspect
 from terrascope.core.world import WorldMap
@@ -274,3 +275,15 @@ def test_plugin_tab_view_reaches_the_tab_as_a_tuple(entry_points, fake_entry_poi
     entry_points[plugins.TAB_GROUP] = [fake_entry_point("demo", lambda: provided)]
     item = config.tab_items()[-1]
     assert _build(item).view == (-52.0, -14.0, 3.0)
+
+
+def test_the_layers_are_told_the_name_of_the_active_tab(two_tabs):
+    layer = Layer()
+    world = WorldMap([], [layer])
+    app = _Stub(world)
+    app.select_tab(1)
+    world.render(80, 24)
+    assert layer.tab == "home"
+    app.select_tab(0)
+    world.render(80, 24)
+    assert layer.tab == "plain"

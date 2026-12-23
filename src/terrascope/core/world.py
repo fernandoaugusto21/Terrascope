@@ -118,6 +118,7 @@ class WorldMap:
         self.show_provinces = False  # opt-in state / province borders
         self.show_places = True  # likewise: basemap capital / city names
         self.show_countries = True  # likewise: basemap country names
+        self.tab = ""  # likewise: the active tab's name (Layer.tab)
         self.layers = layers
         self.zoom = ZOOM_MIN
         self.center_lon = START_LON
@@ -419,6 +420,7 @@ class WorldMap:
             layer.detailed = self.detailed
             layer.show_places = self.show_places
             layer.show_countries = self.show_countries
+            layer.tab = self.tab
             if not layer.enabled:
                 layer.dirty = False
                 continue
