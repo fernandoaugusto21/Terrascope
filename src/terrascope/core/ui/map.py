@@ -913,16 +913,19 @@ def draw_map_box(
     for row, x, text in border_button_slots((top, left, height, width), panel_visible, buttons or [], panel_button):
         safe_addstr(window, row, x, text, curses.A_BOLD)
     area = _MapArea(window, top, left, height, width, frame, colors)
-    draw_background(area)
-    draw_layer_symbols(area)
     lift = credits_lift(area.width, slider, frame, center_lat)
     placed = legend_placements(area, legend, lift, keep_clear=keep_clear)
     legend_cells = [(row, col, col + total) for row, col, total, _, _ in placed]
-    draw_markers(area, keep_clear=[
-        *legend_cells,
-        *footer_cells(area, attribution_lines(attribution, credits), slider, center_lat, lift),
-        *keep_clear,
-    ])
+    # The map's own cells may not take the colour pairs kept for the legend and
+    # the rest of the interface (see ColorManager.map_cells).
+    with colors.map_cells():
+        draw_background(area)
+        draw_layer_symbols(area)
+        draw_markers(area, keep_clear=[
+            *legend_cells,
+            *footer_cells(area, attribution_lines(attribution, credits), slider, center_lat, lift),
+            *keep_clear,
+        ])
     draw_attribution(area, attribution, credits, legend_cells, lift)
     draw_scale_bar(area, center_lat)
     if slider is not None:

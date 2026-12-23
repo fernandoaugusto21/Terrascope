@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 
 from .constants import (
     DIM_ATTR,
@@ -119,6 +120,10 @@ class ColorManager:
     """
 
     FIRST_FREE_SLOT = 16
+    # Pair ids kept back for the interface (legend, tabs, panels, statuses): the
+    # map, drawn first, may not use them, so a busy map cannot leave the legend
+    # with a "closest" colour. At most a quarter of the pair budget.
+    RESERVED_UI_PAIRS = 48
 
     def __init__(self, background: str | None = None) -> None:
         # Dim text fades towards this colour when the cell has no background of
@@ -142,6 +147,9 @@ class ColorManager:
         self._redefined: set[int] = set()  # palette slots this app changed
         self._next_pair_id = 1
         self._pair_limit = 256  # pair ids 1 .. limit-1 may be used
+        self._reserved_pairs = self._reserved_for(self._pair_limit)
+        self._map_depth = 0   # > 0 inside map_cells(): may not use the reserved ids
+        self._approximate: set[str] = set()   # keys cached with a closest pair
         self._next_color_slot = self.FIRST_FREE_SLOT
         self.debug = color_debug_enabled()
         self._pair_misses: set[str] = set()   # keys given a closest pair in this cycle
@@ -167,12 +175,30 @@ class ColorManager:
         if configured:
             limit = min(limit, int(configured) + 1)
         self._pair_limit = max(2, limit)
+        self._reserved_pairs = self._reserved_for(self._pair_limit)
         self._debug(
             "setup: COLORS=%d COLOR_PAIRS=%d A_COLOR ids=%d max_color_pairs=%s pair limit=%d "
-            "can_change_color=%s exact colour=%s",
+            "can_change_color=%s exact colour=%s reserved for the interface=%d",
             curses.COLORS, curses.COLOR_PAIRS, pair_id_limit(curses.A_COLOR), configured,
             self._pair_limit, curses.can_change_color(), self.supports_exact_color,
+            self._reserved_pairs,
         )
+
+    @classmethod
+    def _reserved_for(cls, pair_limit: int) -> int:
+        return min(cls.RESERVED_UI_PAIRS, (pair_limit - 1) // 4)
+
+    @contextmanager
+    def map_cells(self):
+        """Pairs asked for inside this block (the map's own cells: background,
+        layer symbols, markers) may not use the ids kept back for the interface.
+        Outside it (legend, tabs, panels, statuses) they may, and a colour that
+        got a closest pair before gets its exact pair if there is room now."""
+        self._map_depth += 1
+        try:
+            yield self
+        finally:
+            self._map_depth -= 1
 
     def _debug(self, message: str, *args) -> None:
         if not self.debug:
@@ -203,6 +229,7 @@ class ColorManager:
         self._key_by_pair.clear()
         self._pair_by_slots.clear()
         self._dimmed_by_attr.clear()
+        self._approximate.clear()
         if self._pair_misses:
             self._debug("reset after %d colours got a closest pair (%s)",
                         len(self._pair_misses), self.budget())
@@ -227,7 +254,7 @@ class ColorManager:
         bg = background.strip().lower() if background else None
         key = f"{fg}|{bg}"
         cached = self._pair_by_hex.get(key)
-        if cached is not None:
+        if cached is not None and (self._map_depth or key not in self._approximate):
             return cached
         attribute = self._create_pair(key, fg, bg)
         self._pair_by_hex[key] = attribute
@@ -292,9 +319,12 @@ class ColorManager:
         if shared is not None:
             # Same palette slots, so the same pair looks identical on screen.
             self._pair_colors[key] = (fg_rgb, bg_rgb)
+            self._approximate.discard(key)
             return shared
-        if self._next_pair_id >= self._pair_limit:
+        limit = self._pair_limit - self._reserved_pairs if self._map_depth else self._pair_limit
+        if self._next_pair_id >= limit:
             self.exhausted = True
+            self._approximate.add(key)
             return self._closest_pair(fg_rgb, bg_rgb, key)
         pair_id = self._next_pair_id
         self._next_pair_id += 1
@@ -306,6 +336,7 @@ class ColorManager:
             except curses.error:
                 return 0
         attribute = curses.color_pair(pair_id)
+        self._approximate.discard(key)
         self._pair_colors[key] = (fg_rgb, bg_rgb)
         self._pair_by_hex[key] = attribute
         self._pair_by_slots[slots] = attribute
@@ -332,7 +363,8 @@ class ColorManager:
             if len(self._pair_misses) == 1:
                 self._debug("colour pairs exhausted (%s)", self.budget())
             if len(self._pair_misses) <= COLOR_DEBUG_MAX_LINES:
-                self._debug("closest pair: asked %s, got %s (distance %s)",
+                self._debug("closest pair%s: asked %s, got %s (distance %s)",
+                            "" if self._map_depth else " for the interface",
                             wanted, best_key, best_distance)
         return self._pair_by_hex.get(best_key, 0) if best_key is not None else 0
 

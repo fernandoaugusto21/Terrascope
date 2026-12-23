@@ -185,9 +185,9 @@ def test_exhausted_pairs_name_the_colour_asked_and_the_one_given(fake_curses, ca
     manager.get_pair("#9aa5b1")
     err = capsys.readouterr().err
     assert err.count("colour pairs exhausted (pairs 3/3") == 1
-    assert "closest pair: asked #9aa5b1|None, got " in err
+    assert "closest pair for the interface: asked #9aa5b1|None, got " in err
     _fill_pairs(manager, 60)                 # lines stop at the cap
-    lines = [line for line in capsys.readouterr().err.splitlines() if "closest pair:" in line]
+    lines = [line for line in capsys.readouterr().err.splitlines() if "closest pair" in line]
     assert len(lines) == colors.COLOR_DEBUG_MAX_LINES - 8
     manager.reset()
     assert "reset after " in capsys.readouterr().err
@@ -217,3 +217,46 @@ def test_used_up_palette_slots_are_named_as_such(fake_curses, monkeypatch, capsy
     err = capsys.readouterr().err
     assert "palette slots used up (pairs 0/255, palette slots 240/240)" in err
     assert "unchanged slot: asked #c80000" in err
+
+def _pair_slots(fake, attribute):
+    """The (fg slot, bg slot) a colour-pair attribute was given."""
+    for pair_id, slots in fake.pairs.items():
+        if fake.color_pair(pair_id) == attribute:
+            return slots
+    return None
+
+
+def test_map_cells_leave_the_reserved_pairs_for_the_legend(fake_curses, capsys):
+    manager = _manager()
+    manager._pair_limit = 40
+    manager._reserved_pairs = 8
+    manager.debug = True
+    with manager.map_cells():
+        _fill_pairs(manager, 200)            # far more colours than the map may take
+    assert manager.exhausted is True
+    assert fake_curses.init_pair_calls == 40 - 1 - 8
+    legend = manager.get_pair("#9aa5b1", "#000000")
+    err = capsys.readouterr().err
+    assert "closest pair: asked " in err and "for the interface" not in err
+    assert _pair_slots(fake_curses, legend) == (
+        manager._slot_for_hex("#9aa5b1"), manager._slot_for_hex("#000000"))
+
+
+def test_a_legend_colour_the_map_got_close_gets_its_exact_pair(fake_curses):
+    manager = _manager()
+    manager._pair_limit = 40
+    manager._reserved_pairs = 8
+    with manager.map_cells():
+        _fill_pairs(manager, 200)
+        near = manager.get_pair("#508cff", "#000000")    # closest pair, cached
+        assert manager.get_pair("#508cff", "#000000") == near
+    exact = manager.get_pair("#508cff", "#000000")
+    assert _pair_slots(fake_curses, exact) == (
+        manager._slot_for_hex("#508cff"), manager._slot_for_hex("#000000"))
+    assert manager.get_pair("#508cff", "#000000") == exact   # cached from now on
+
+
+def test_the_interface_pair_reserve_is_a_quarter_at_most():
+    assert ColorManager._reserved_for(256) == ColorManager.RESERVED_UI_PAIRS
+    assert ColorManager._reserved_for(17) == 4
+    assert ColorManager._reserved_for(2) == 0
