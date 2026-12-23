@@ -151,6 +151,10 @@ class Layer:
     show_places = True
     # Also set by WorldMap.render(): False = no country names (WEATHER tab).
     show_countries = True
+    # Also set by WorldMap.render(): the name of the active tab (Tab.name), for a
+    # layer shown on several tabs that draws differently on one of them. "" before
+    # the first tab is selected.
+    tab = ""
     # Layout of the bottom row while this layer is the tab's panel owner (the
     # first enabled layer of the tab that sets one). None = the default
     # (a single info box) from ui.py.

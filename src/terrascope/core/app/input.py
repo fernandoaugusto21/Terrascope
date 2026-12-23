@@ -63,6 +63,7 @@ class InputMixin:
                 layer.show_places = TABS[index].place_names   # the key follows at once, before a render
         self.world.show_places = TABS[index].place_names
         self.world.show_countries = TABS[index].country_names
+        self.world.tab = TABS[index].name
         # Each tab has its own zoom limit; a view zoomed in past it is zoomed out.
         self.world.set_zoom_limit(TABS[index].zoom_max)
         if changed:
