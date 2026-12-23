@@ -14,6 +14,7 @@ from terrascope.core.ui.colors import (
     pair_id_limit,
     rgb_to_nearest_basic,
 )
+from terrascope.core.ui import colors
 from terrascope.core.ui.constants import DIM_ATTR
 
 
@@ -152,3 +153,67 @@ def test_reset_forgets_shared_pairs_and_dim_cache(fake_curses):
     assert manager._pair_by_slots == {}
     assert manager._dimmed_by_attr == {}
     assert manager._pair_by_hex == {}
+
+
+def test_colour_debug_is_off_unless_the_variable_is_set():
+    assert colors.color_debug_enabled({}) is False
+    assert colors.color_debug_enabled({"TERRASCOPE_COLOR_DEBUG": "0"}) is False
+    assert colors.color_debug_enabled({"TERRASCOPE_COLOR_DEBUG": "1"}) is True
+
+
+def _fill_pairs(manager, count):
+    # Grey levels land on distinct palette slots (232..255) and the cube, one pair each.
+    rng = random.Random(3)
+    for _ in range(count):
+        rgb = tuple(rng.randrange(256) for _ in range(3))
+        manager.get_pair("#{:02x}{:02x}{:02x}".format(*rgb), "#000000")
+
+
+def test_exhausted_pairs_write_nothing_without_the_debug_switch(fake_curses, capsys):
+    manager = _manager()
+    manager._pair_limit = 4
+    _fill_pairs(manager, 40)
+    assert manager.exhausted is True
+    assert capsys.readouterr().err == ""
+
+
+def test_exhausted_pairs_name_the_colour_asked_and_the_one_given(fake_curses, capsys):
+    manager = _manager()
+    manager.debug = True
+    manager._pair_limit = 4
+    _fill_pairs(manager, 10)                 # 3 pairs, then 7 colours get a closest one
+    manager.get_pair("#9aa5b1")
+    err = capsys.readouterr().err
+    assert err.count("colour pairs exhausted (pairs 3/3") == 1
+    assert "closest pair: asked #9aa5b1|None, got " in err
+    _fill_pairs(manager, 60)                 # lines stop at the cap
+    lines = [line for line in capsys.readouterr().err.splitlines() if "closest pair:" in line]
+    assert len(lines) == colors.COLOR_DEBUG_MAX_LINES - 8
+    manager.reset()
+    assert "reset after " in capsys.readouterr().err
+    assert manager._pair_misses == set()
+
+
+def test_refused_palette_slots_are_reported_once_per_colour(fake_curses, capsys):
+    manager = _manager()
+    manager.debug = True
+    manager.supports_exact_color = True     # the fake refuses init_color
+    manager._slot_for_hex("#ff0000")
+    manager._slot_for_hex("#ff0000")
+    manager._resolve_color_slot((255, 0, 0))
+    err = capsys.readouterr().err
+    assert err.count("palette slots init_color refused") == 1
+    assert err.count("unchanged slot: asked #ff0000") == 1
+
+
+def test_used_up_palette_slots_are_named_as_such(fake_curses, monkeypatch, capsys):
+    monkeypatch.setattr(curses, "init_color", lambda *args: None, raising=False)
+    manager = _manager()
+    manager.debug = True
+    manager.supports_exact_color = True
+    assert manager._resolve_color_slot((1, 2, 3)) == 16
+    manager._next_color_slot = 256            # as if 240 colours had taken the slots
+    manager._resolve_color_slot((200, 0, 0))
+    err = capsys.readouterr().err
+    assert "palette slots used up (pairs 0/255, palette slots 240/240)" in err
+    assert "unchanged slot: asked #c80000" in err

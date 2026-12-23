@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `TERRASCOPE_COLOR_DEBUG=1`: the colour manager writes its budget to stderr (the app log file while the TUI runs). At start it logs `COLORS`, `COLOR_PAIRS`, the pair limit and whether the palette is redefined. When the colour pairs run out it logs the pairs and palette slots in use and, for up to 20 colours per cycle, the colour asked for and the closest pair given instead. When the redefinable palette slots run out (they are never freed), or the terminal refuses `init_color`, it logs each colour given an unchanged slot. Without the variable nothing changes.
 - Draw plugin layers in entry point name order, whichever installed package registers each one. Before, they came in discovery order, which follows the packages: a plugin split over several packages could not rely on its layers' order.
 - Merge upstream `main` (a-shygun/Terrascope#26 Windows support, #18 place search, #29 Homebrew): the place search (`/` outside the Planes tab) opens on every other tab, plugin tabs included, and its title, prompt and loading text are translated (`pt_BR`). Test stubs gain `place_search_open`.
 - The left side panel grows on a wide terminal: `ui.panel_width` (32) is its width up to `ui.panel_grow_from` (160) columns, then it gains one column per 4 more terminal columns, up to `ui.panel_max_width` (44). The map keeps the room it had as the narrowest map. In a widened panel an info box's label column is the longest label shown (at most 16), not a fixed 12, so its values get the extra width. Narrow terminals lay out as before.

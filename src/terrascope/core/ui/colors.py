@@ -95,6 +95,16 @@ def pair_id_limit(a_color: int) -> int:
 # The ColorManager of the running app, for drawing helpers that only see attributes.
 ACTIVE = None
 
+# TERRASCOPE_COLOR_DEBUG=1 writes the colour budget to stderr (the app log file while the
+# TUI runs): the terminal's limits at start, and each time the pairs or the palette slots
+# run out, which colour was asked for and which one it got instead.
+COLOR_DEBUG_ENV = "TERRASCOPE_COLOR_DEBUG"
+# Substitutions reported per pair cycle (between resets) and for the palette slots.
+COLOR_DEBUG_MAX_LINES = 20
+
+def color_debug_enabled(environ=os.environ) -> bool:
+    return environ.get(COLOR_DEBUG_ENV, "").strip() not in {"", "0"}
+
 def _rgb_distance(a: tuple[int, int, int], b: tuple[int, int, int]) -> int:
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
@@ -133,6 +143,9 @@ class ColorManager:
         self._next_pair_id = 1
         self._pair_limit = 256  # pair ids 1 .. limit-1 may be used
         self._next_color_slot = self.FIRST_FREE_SLOT
+        self.debug = color_debug_enabled()
+        self._pair_misses: set[str] = set()   # keys given a closest pair in this cycle
+        self._slot_misses: set[str] = set()   # colours given an unchanged slot
 
     def setup(self) -> None:
         if not curses.has_colors():
@@ -154,6 +167,26 @@ class ColorManager:
         if configured:
             limit = min(limit, int(configured) + 1)
         self._pair_limit = max(2, limit)
+        self._debug(
+            "setup: COLORS=%d COLOR_PAIRS=%d A_COLOR ids=%d max_color_pairs=%s pair limit=%d "
+            "can_change_color=%s exact colour=%s",
+            curses.COLORS, curses.COLOR_PAIRS, pair_id_limit(curses.A_COLOR), configured,
+            self._pair_limit, curses.can_change_color(), self.supports_exact_color,
+        )
+
+    def _debug(self, message: str, *args) -> None:
+        if not self.debug:
+            return
+        try:
+            sys.stderr.write("terrascope colors: " + (message % args) + "\n")
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def budget(self) -> str:
+        """Pairs and palette slots in use, for the debug lines."""
+        slots = self._next_color_slot - self.FIRST_FREE_SLOT
+        return (f"pairs {self._next_pair_id - 1}/{self._pair_limit - 1}, "
+                f"palette slots {slots}/{max(0, curses.COLORS - self.FIRST_FREE_SLOT)}")
 
     def reset(self) -> None:
         """Forget every colour PAIR handed out so far, so the pair budget is free
@@ -170,6 +203,10 @@ class ColorManager:
         self._key_by_pair.clear()
         self._pair_by_slots.clear()
         self._dimmed_by_attr.clear()
+        if self._pair_misses:
+            self._debug("reset after %d colours got a closest pair (%s)",
+                        len(self._pair_misses), self.budget())
+        self._pair_misses.clear()
         self._next_pair_id = 1
         self.exhausted = False
 
@@ -258,7 +295,7 @@ class ColorManager:
             return shared
         if self._next_pair_id >= self._pair_limit:
             self.exhausted = True
-            return self._closest_pair(fg_rgb, bg_rgb)
+            return self._closest_pair(fg_rgb, bg_rgb, key)
         pair_id = self._next_pair_id
         self._next_pair_id += 1
         try:
@@ -274,9 +311,10 @@ class ColorManager:
         self._pair_by_slots[slots] = attribute
         return attribute
 
-    def _closest_pair(self, fg_rgb, bg_rgb) -> int:
+    def _closest_pair(self, fg_rgb, bg_rgb, wanted: str = "") -> int:
         """Pair budget used up: reuse the existing pair that looks most alike
-        (foreground matters most, then the background)."""
+        (foreground matters most, then the background). `wanted` is the key asked
+        for, named in the debug lines."""
         best_key = None
         best_distance = None
         for key, (fg, bg) in self._pair_colors.items():
@@ -289,6 +327,13 @@ class ColorManager:
                 distance += _rgb_distance(bg, bg_rgb)
             if best_distance is None or distance < best_distance:
                 best_key, best_distance = key, distance
+        if self.debug and wanted not in self._pair_misses:
+            self._pair_misses.add(wanted)
+            if len(self._pair_misses) == 1:
+                self._debug("colour pairs exhausted (%s)", self.budget())
+            if len(self._pair_misses) <= COLOR_DEBUG_MAX_LINES:
+                self._debug("closest pair: asked %s, got %s (distance %s)",
+                            wanted, best_key, best_distance)
         return self._pair_by_hex.get(best_key, 0) if best_key is not None else 0
 
     def _resolve_color_slot(self, rgb: tuple[int, int, int]) -> int:
@@ -308,5 +353,29 @@ class ColorManager:
             except curses.error:
                 pass
         if curses.COLORS >= 256:
-            return rgb_to_nearest_xterm_256(rgb, self._redefined)
+            slot = rgb_to_nearest_xterm_256(rgb, self._redefined)
+            if self.supports_exact_color:
+                self._report_slot_miss(rgb, slot)
+            return slot
         return rgb_to_nearest_basic(rgb, bright=curses.COLORS >= 16)
+
+    def _report_slot_miss(self, rgb: tuple[int, int, int], slot: int) -> None:
+        """Debug line for a colour that got an unchanged palette slot: the
+        redefinable slots are used up (they are never freed, see reset()) or the
+        terminal refused init_color."""
+        if not self.debug:
+            return
+        wanted = "#{:02x}{:02x}{:02x}".format(*rgb)
+        if wanted in self._slot_misses:
+            return
+        self._slot_misses.add(wanted)
+        if len(self._slot_misses) == 1:
+            reason = ("used up" if self._next_color_slot >= curses.COLORS
+                      else "init_color refused")
+            self._debug("palette slots %s (%s); %d unchanged slots left", reason,
+                        self.budget(), max(0, min(curses.COLORS, 256) - len(self._redefined)))
+        if len(self._slot_misses) <= COLOR_DEBUG_MAX_LINES:
+            got = xterm_256_index_to_rgb(slot) if slot < 256 else None
+            shown = "#{:02x}{:02x}{:02x}".format(*got) if got else "?"
+            self._debug("unchanged slot: asked %s, got slot %d (%s by xterm default, "
+                        "the terminal's theme may differ for 0-15)", wanted, slot, shown)
