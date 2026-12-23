@@ -363,7 +363,8 @@ class ColorManager:
             if len(self._pair_misses) == 1:
                 self._debug("colour pairs exhausted (%s)", self.budget())
             if len(self._pair_misses) <= COLOR_DEBUG_MAX_LINES:
-                self._debug("closest pair: asked %s, got %s (distance %s)",
+                self._debug("closest pair%s: asked %s, got %s (distance %s)",
+                            "" if self._map_depth else " for the interface",
                             wanted, best_key, best_distance)
         return self._pair_by_hex.get(best_key, 0) if best_key is not None else 0
 
