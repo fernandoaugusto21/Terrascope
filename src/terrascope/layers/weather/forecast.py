@@ -177,8 +177,10 @@ def _periods_row(periods, width: int) -> list | None:
     for index, period in enumerate(usable):
         slot = base + (index < extra)
         glyph, color = weather_icon(period.get("code"))
-        name = period["name"].strip()[: max(0, slot - 2)]
-        out += [(glyph, color, "bold"), (name.ljust(slot - 1), color, "")]
+        # A space after the icon: terminals draw these icons two cells wide, so the
+        # name would lose its first letter under it (as the other rows' "☂ ").
+        name = period["name"].strip()[: max(0, slot - 3)]
+        out += [(glyph + " ", color, "bold"), (name.ljust(slot - 2), color, "")]
     return _fit(out, width)
 
 def _precip_row(day: dict) -> list:
