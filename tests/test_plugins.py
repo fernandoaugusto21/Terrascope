@@ -282,6 +282,49 @@ def test_tab_names_are_compared_without_case(entry_points, fake_entry_point):
     assert names.count("Demo") + names.count("DEMO") == 1
 
 
+def test_a_tab_list_made_while_the_plugins_load_gets_every_tab(entry_points, fake_entry_point):
+    # #46: a tab function that imports terrascope.core.tabs (directly, or through
+    # terrascope.core.ui) used to freeze TABS with the tabs loaded so far. The list
+    # made then is now filled on first use, with every tab.
+    from terrascope.core import tabs as tabs_module
+
+    made = []
+
+    def provider():
+        made.append(tabs_module._Tabs())   # what importing the module does
+        return [tab()]
+
+    entry_points[plugins.TAB_GROUP] = [fake_entry_point("demo", provider)]
+    names = [item["name"] for item in config.tab_items()]
+    assert [entry.name for entry in made[0]] == names
+    assert names[-1] == "demo"
+
+
+def test_a_tab_function_that_uses_the_tab_list_is_skipped_with_a_warning(entry_points, fake_entry_point, caplog):
+    from terrascope.core import tabs as tabs_module
+
+    def provider():
+        len(tabs_module._Tabs())   # the list cannot be complete yet
+        return [tab()]
+
+    entry_points[plugins.TAB_GROUP] = [fake_entry_point("demo", provider)]
+    with caplog.at_level("WARNING", logger="terrascope.plugins"):
+        names = [item["name"] for item in config.tab_items()]
+    assert "demo" not in names
+    assert [entry.name for entry in tabs_module._Tabs()] == names   # the tab bar and --list-tabs agree
+    assert "demo" in caplog.text and "tab plugins load" in caplog.text
+    assert not plugins.tabs_loading()
+
+
+def test_the_start_tab_is_read_when_asked_not_at_import(monkeypatch):
+    # #46: a tab plugin can make terrascope.core.tabs load before --tab is applied.
+    from terrascope.core import tabs as tabs_module
+
+    monkeypatch.setitem(CFG["tabs"], "start_tab", 3)
+    assert tabs_module.start_tab() == 3
+    assert tabs_module.START_TAB == 3
+
+
 def test_tab_provider_that_raises_is_skipped(entry_points, fake_entry_point, caplog):
     def explode():
         raise RuntimeError("boom")
