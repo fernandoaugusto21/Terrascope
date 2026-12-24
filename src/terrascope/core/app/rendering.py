@@ -65,6 +65,12 @@ class StatusLine:
 
 class RenderingMixin:
 
+    def _place_search_rect(self, map_top: int, map_left: int):
+        """Screen rect of the place search box: it hangs from the map's top-left corner,
+        below its title. The statuses are planned around it, and draw() puts it there."""
+        height, width = self.stdscr.getmaxyx()
+        return dropdown_rect(map_top + 1, 0, height, width, anchor_left=map_left + 2)
+
     def _plan_statuses(
         self, map_top: int, map_left: int, map_height: int, map_width: int, progress_items, credit_lift: int,
     ) -> list[StatusLine]:
@@ -147,6 +153,11 @@ class RenderingMixin:
             statuses.append(_("RADAR UNAVAILABLE"))
         planned: list[StatusLine] = []
         first_status_row = map_top + offset_y
+        if self.place_search_open:
+            # The place search box hangs from the same corner: the status lines start
+            # below it, whole, and the box does not move while the user types (#50).
+            box_top, _box_left, box_height, _box_width = self._place_search_rect(map_top, map_left)
+            first_status_row = max(first_status_row, box_top + box_height)
         if province_prompt and self.frame is not None:
             prefix = _("STATE/PROVINCE BORDERS (~25MB)?  ")
             yes_text = _("[Y YES]")
@@ -393,7 +404,7 @@ class RenderingMixin:
         self._place_search_layout = None
         if self.place_search_open:
             # Hangs from the map's top-left corner, below its title.
-            rect = dropdown_rect(map_top + 1, 0, height, width, anchor_left=map_left + 2)
+            rect = self._place_search_rect(map_top, map_left)
             self._place_search_layout = draw_dropdown(
                 self.stdscr,
                 rect,

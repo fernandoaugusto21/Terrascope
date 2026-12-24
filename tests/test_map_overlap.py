@@ -11,12 +11,14 @@ import pytest
 
 from terrascope.core.app.input import InputMixin
 from terrascope.core.app.lifecycle import LifecycleMixin
+from terrascope.core.app.places import PlaceSearchMixin
 from terrascope.core.app.rendering import RenderingMixin
 from terrascope.core.app.shared import STATUS_OFFSET
 from terrascope.core.layer import LayerRender, Marker, PanelBox, SidebarLine, SliderSpec
 from terrascope.core.tabs import TABS
 from terrascope.core.ui.colors import ColorManager
 from terrascope.core.ui.constants import MAP_EDGE_PAD_Y, OSM_CREDIT, _SCALE_SYMBOLS
+from terrascope.core.ui.layout import dropdown_rect
 from terrascope.core.world import Frame
 
 SCREEN_WIDTH = 120
@@ -120,7 +122,7 @@ class _World:
         return []
 
 
-class _App(RenderingMixin, LifecycleMixin, InputMixin):
+class _App(RenderingMixin, LifecycleMixin, InputMixin, PlaceSearchMixin):
     """Just enough of the app for draw(): no welcome modal, no provinces."""
 
     def __init__(self, screen, world, tab, statuses, panel) -> None:
@@ -146,6 +148,9 @@ class _App(RenderingMixin, LifecycleMixin, InputMixin):
         self.controls_expanded = False
         self.tz_dropdown_open = False
         self.place_search_open = False
+        self.place_query = ""
+        self.place_index = 0
+        self._place_cache = None
         self.tz_query = ""
         self.tz_index = 0
         self.forecast_scroll = 0
@@ -161,7 +166,8 @@ class _App(RenderingMixin, LifecycleMixin, InputMixin):
 
 
 def _draw(tab: int, height: int, *, markers=(), legend=(), statuses=None, panel=False, credits=(),
-          slider=None, width: int = SCREEN_WIDTH, lon_span: float = 0.0, orientation: str = "horizontal"):
+          slider=None, width: int = SCREEN_WIDTH, lon_span: float = 0.0, orientation: str = "horizontal",
+          place_search: bool = False):
     """Run one draw() of the app on a fresh fake screen; returns (app, screen).
     `slider` is the SliderSpec of the active layer; `lon_span` > 0 draws a scale bar."""
     screen = _Screen(height, width)
@@ -177,6 +183,7 @@ def _draw(tab: int, height: int, *, markers=(), legend=(), statuses=None, panel=
     world = _World([layer], frame, slider=layer if slider is not None else None)
     app = _App(screen, world, tab, statuses or {}, panel)
     app.panel_orientation = orientation
+    app.place_search_open = place_search
     app.draw()
     return app, screen
 
@@ -259,6 +266,26 @@ def test_status_lines_stop_above_the_attribution(height, count):
         assert hidden > 0
         summary = screen.find(f"+{hidden}")
         assert summary is not None and summary[0] == credit_row - 1
+
+
+# ---- status lines against the place search box ----------------------------------
+
+def test_status_lines_start_below_the_open_place_search_box():
+    """#50: the box hangs from the corner the statuses start at, and used to cover
+    the start of a download status, leaving only its end beside the box."""
+    tab = _tab("map")
+    height = 40
+    status = "LOADING PLACES 10M  42%"
+    app, closed = _draw(tab, height, statuses={"PLACES": status})
+    top, left = _map_top_left(app, height)
+    assert closed.find(status)[0] == top + STATUS_OFFSET[1]
+
+    app, screen = _draw(tab, height, statuses={"PLACES": status}, place_search=True)
+    box_top, _, box_height, _ = dropdown_rect(top + 1, 0, height, SCREEN_WIDTH, anchor_left=left + 2)
+    found = screen.find(status)
+    assert found is not None, "the status line is shown whole"
+    assert found[0] == box_top + box_height, "on the first row below the box"
+    assert app._place_search_layout is not None
 
 
 # ---- status lines against city labels ------------------------------------------
