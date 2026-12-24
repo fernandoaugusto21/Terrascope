@@ -531,15 +531,21 @@ def _apply_set(parser: argparse.ArgumentParser, item: str) -> None:
     except KeyError:
         parser.error(_("--set: unknown setting {key} (see --dump-config for the valid ones)").format(key=repr(key)))
 
+def _tab_key(name: str) -> str:
+    """A tab name as --tab compares it: case ignored, and a hyphen the same as an
+    underscore, so the GRANDE SP tab (grande_sp) opens with grande-sp too (#49)."""
+    return name.strip().lower().replace("-", "_")
+
 def _resolve_tab(parser: argparse.ArgumentParser, spec: str) -> int:
     names = [name.lower() for name in _tab_names(include_plugins=True)]
-    text = spec.strip().lower()
+    text = _tab_key(spec)
+    keys = [_tab_key(name) for name in names]
     if text.isdigit():
         index = int(text) - 1
         if 0 <= index < len(names):
             return index
-    elif text in names:
-        return names.index(text)
+    elif text in keys:
+        return keys.index(text)
     parser.error(
         _("unknown tab {spec}; choose a number 1-{count} or one of: {names}").format(
             spec=repr(spec), count=len(names), names=", ".join(names))
