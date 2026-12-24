@@ -448,6 +448,20 @@ def load_country_labels() -> list[CountryLabel]:
 # Cities and towns (populated places)
 # ---------------------------------------------------------------------------
 
+# Country of the populated places (English, as in the places file) -> its ISO A2 code,
+# for the country names the place search shows (country_display_name).
+_PLACE_COUNTRY_CODES: dict[str, str] = {}
+
+def country_display_name(country: str) -> str:
+    """The country of a place as the interface names it (#34): in a Portuguese
+    interface the countries file's NAME_PT, matched by the English name and else by
+    the place's ISO code, as the map's country labels are; otherwise, or with no
+    match, the name from the places file."""
+    if not country or language().split("_")[0] != "pt":
+        return country
+    by_name, by_code = _portuguese_country_names()
+    return by_name.get(country) or by_code.get(_PLACE_COUNTRY_CODES.get(country, "")) or country
+
 def load_places_file(path: Path) -> list[Place]:
     """(lon, lat, name, is_capital, population, country) per populated place.
     is_capital is true for national capitals only (not state / province ones)."""
@@ -483,6 +497,9 @@ def load_places_file(path: Path) -> list[Place]:
             except (TypeError, ValueError):
                 pass
         country = str(props.get("adm0name") or props.get("sov0name") or "")
+        code = props.get("iso_a2")
+        if country and isinstance(code, str) and len(code) == 2:
+            _PLACE_COUNTRY_CODES.setdefault(country, code)
         places.append((lon, lat, str(name), is_capital, population, country))
     return places
 
