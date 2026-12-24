@@ -96,9 +96,9 @@ __all__ = [
     "SliderSpec",
     "View",
     "WRAP_SHIFTS",
-    "WeatherFetchError",
-    "WeatherProvider",
-    "WeatherReading",
+    "WeatherFetchError",  # noqa: F822 (loaded by __getattr__)
+    "WeatherProvider",  # noqa: F822 (loaded by __getattr__)
+    "WeatherReading",  # noqa: F822 (loaded by __getattr__)
     "cache_dir",
     "concise_error_message",
     "fetching_enabled",
