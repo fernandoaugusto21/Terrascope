@@ -120,7 +120,7 @@ def test_the_legend_button_sits_after_the_panel_button():
     panel = panel_button_slot(rect, True)
     row, x, text = legend_button_slot(rect, True)
     assert row == panel[0] and x == panel[1] + len(panel[2]) + 1
-    assert text.strip() == LEGEND_BUTTON_HIDE == "[;] HIDE LEGEND"
+    assert text.strip() == LEGEND_BUTTON_HIDE and LEGEND_BUTTON_HIDE.startswith("[;] ")   # translated at import
     assert legend_button_slot(rect, True, legend_visible=False)[2].strip() == LEGEND_BUTTON_SHOW
 
 
