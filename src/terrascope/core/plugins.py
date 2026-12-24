@@ -34,6 +34,8 @@ TAB_ORIGINS: dict[str, str] = {}
 # The plugin tabs, normalised. None until first needed: the entry points are read
 # once, and only by the commands that show or use tabs or layers.
 _PLUGIN_TABS: list[dict] | None = None
+# True while the tab plugins are being called (see tabs.TABS).
+_TABS_LOADING = False
 
 # Keys a tab may have. Anything else is an error, so a typo is not silently ignored.
 TAB_KEYS = frozenset({
@@ -271,11 +273,19 @@ def plugin_tab_items() -> list[dict]:
     """The normalised tabs of the "terrascope.tabs" plugins. Loaded on first use.
     Plugin modules are imported here, so the first call must come after the
     settings are final (refresh_derived) and the language is active (cli.run)."""
-    global _PLUGIN_TABS
+    global _PLUGIN_TABS, _TABS_LOADING
     if _PLUGIN_TABS is None:
         _PLUGIN_TABS = []
-        _load_plugin_tabs()
+        _TABS_LOADING = True
+        try:
+            _load_plugin_tabs()
+        finally:
+            _TABS_LOADING = False
     return _PLUGIN_TABS
+
+def tabs_loading() -> bool:
+    """True while the tab plugins are being called: the tab list is not complete yet."""
+    return _TABS_LOADING
 
 def tab_origin(name: str) -> str:
     plugin_tab_items()  # origins are known once the plugin tabs are loaded

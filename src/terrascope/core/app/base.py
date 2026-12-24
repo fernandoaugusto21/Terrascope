@@ -12,11 +12,11 @@ from .shared import (
     Frame,
     PANEL_VISIBLE_AT_START,
     PANEL_ORIENTATION_AT_START,
-    START_TAB,
     SimpleQueue,
     WorldMap,
     _saved_province_choice,
-    _welcome_skipped
+    _welcome_skipped,
+    start_tab
 )
 
 class TerrascopeApp(
@@ -29,7 +29,7 @@ class TerrascopeApp(
         self.world = world
         # Layers switched off with --disable-layer stay off whatever the tab says.
         self.forced_off = forced_off
-        self.active_tab = None  # no tab yet: select_tab(START_TAB) below sets it
+        self.active_tab = None  # no tab yet: select_tab(start_tab()) below sets it
         # Home view of a tab opened before the first frame, applied by draw() (see
         # apply_pending_home_view): the map size, and so the clamp, is not known yet.
         self._pending_home_view: tuple[float, float, float] | None = None
@@ -98,6 +98,6 @@ class TerrascopeApp(
         self.place_index = 0  # highlighted entry of place_choices()
         self._place_cache = None
         self._place_search_layout = None
-        self.select_tab(START_TAB)
+        self.select_tab(start_tab())
         if self.province_choice == "yes":
             self._start_province_download()
