@@ -25,6 +25,16 @@ SIX_CLASSES = (
 )
 
 
+@pytest.fixture(autouse=True)
+def _plain_look(monkeypatch):
+    """These tests pin the layout rules, so they use the legend's look from before
+    map.legend's title_style, entry_gap and background (tests/test_legend_box.py)."""
+    legend = CFG["map"]["legend"]
+    monkeypatch.setitem(legend, "title_style", "plain")
+    monkeypatch.setitem(legend, "entry_gap", "none")
+    monkeypatch.setitem(legend, "background", "")
+
+
 def _area(width: int, height: int = 30):
     return SimpleNamespace(width=width, height=height)
 

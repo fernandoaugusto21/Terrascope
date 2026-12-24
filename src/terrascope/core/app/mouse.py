@@ -13,6 +13,7 @@ from .shared import (
     _skip_welcome_at_launch,
     curses,
     info_arrow_positions,
+    legend_button_slot,
     panel_button_slot,
     sys,
     tab_slots,
@@ -282,6 +283,13 @@ class MouseMixin:
             button_row, button_x, button_text = button
             if mouse_y == button_row and button_x <= mouse_x < button_x + len(button_text):
                 self.toggle_panel()
+                return
+        # The legend's show / hide button, after the panel button (#56).
+        button = legend_button_slot(layout.map, self.panel_visible, self.panel_allowed(), self.legend_visible)
+        if button is not None:
+            button_row, button_x, button_text = button
+            if mouse_y == button_row and button_x <= mouse_x < button_x + len(button_text):
+                self.toggle_legend()
                 return
         # Top row: click a numbered tab to switch tab, or the controls bar
         # (expand/collapse button, or the clock to open the timezone dropdown).

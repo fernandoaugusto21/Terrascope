@@ -22,6 +22,8 @@ from .constants import (
     MAP_EDGE_PAD_X,
     MAP_EDGE_PAD_Y,
     OSM_CREDIT,
+    LEGEND_BUTTON_HIDE,
+    LEGEND_BUTTON_SHOW,
     PANEL_BUTTON_HIDE,
     PANEL_BUTTON_SHOW,
     Rect,
@@ -480,6 +482,26 @@ def _draw_markers_pass(area: _MapArea, labels: bool, keep_clear=()) -> None:
 LegendSegments = list[tuple[str, str | None, int]]
 LEGEND_ITEM_GAP = "  "        # between two items of one row
 LEGEND_TITLE_GAP = " · "  # between two title-only lines that share a row
+LEGEND_GAP_GLYPH = "\u254c"   # ╌, the thin row between two layers' entries (entry_gap: line)
+
+def legend_style() -> tuple[str, str, str, int]:
+    """(title_style, entry_gap, background, padding) of the legend, read when
+    drawn (map.legend in default.yaml). A setting left out keeps the look the
+    legend had before them: plain titles, no gap, no box."""
+    settings = MAP_CONFIG["legend"]
+    style = str(settings.get("title_style") or "plain")
+    gap = str(settings.get("entry_gap") or "none")
+    background = str(settings.get("background") or "")
+    padding = max(0, int(settings.get("padding") or 0)) if background else 0
+    return style, gap, background, padding
+
+def _styled(line, style: str):
+    """A heading line (bold, with text) in capitals when title_style is "upper"
+    (#54): a terminal has one font size, so the title stands out by its case and
+    weight, and the switch beside it is drawn without bold."""
+    if style == "upper" and line.bold and line.text:
+        return replace(line, text=line.text.upper())
+    return line
 
 def _legend_header(line) -> tuple[LegendSegments, LegendSegments]:
     """A line's title (its text, in bold for a heading) and what follows it on the
@@ -495,9 +517,8 @@ def _legend_header(line) -> tuple[LegendSegments, LegendSegments]:
         rest.append(("[", None, DIM_ATTR))
         for index, choice in enumerate(line.choices):
             lit = index == line.choice_index
-            rest.append(
-                (f" {choice} ", None, curses.A_REVERSE | curses.A_BOLD if lit else DIM_ATTR)
-            )
+            lit_attr = curses.A_REVERSE if legend_style()[0] == "upper" else curses.A_REVERSE | curses.A_BOLD
+            rest.append((f" {choice} ", None, lit_attr if lit else DIM_ATTR))
         rest.append(("]", None, DIM_ATTR))
     return text, rest
 
@@ -590,29 +611,37 @@ def legend_placements(
     rows would sit on a `keep_clear` cell (row, first col, end col), such as a
     status line drawn over the map afterwards: then the lines at the end of the list
     go first. `lift` is the credit block's lift (see credits_lift): the legend
-    stacks above it."""
+    stacks above it.
+
+    With map.legend's settings (see legend_style): headings in capitals, a gap row
+    before each heading but the first (one layer's entry from the next, #55), and a
+    box of `padding` cells around the rows (#56). The box is returned as rows too:
+    every row then spans the box's width, so the cells it covers are kept clear and
+    painted like the text."""
     placed = []
     if not lines or area.height < 5 + MAP_EDGE_PAD_Y:
         return placed
-    room = area.width - MAP_EDGE_PAD_X
+    style, gap, background, padding = legend_style()
+    room = area.width - MAP_EDGE_PAD_X - 2 * padding
     if room <= 0:
         return placed
     max_width = _legend_max_width(area.width, room)
-    last_row = area.height - 2 - MAP_EDGE_PAD_Y - lift
+    last_row = area.height - 2 - MAP_EDGE_PAD_Y - lift - padding
     blocks = []
-    for line in _join_title_lines(lines, max_width):
+    for line in _join_title_lines([_styled(line, style) for line in lines], max_width):
         rows, switch_row = _legend_rows(line, room, max_width)
         if rows:
-            blocks.append((line, rows, switch_row))
+            spaced = gap in ("line", "blank") and line.bold and bool(blocks)
+            blocks.append((line, rows, switch_row, spaced))
     kept = []
     used = 0
     for block in blocks:
-        if used + len(block[1]) > last_row:
+        if used + len(block[1]) + block[3] > last_row - padding:
             break
-        used += len(block[1])
+        used += len(block[1]) + block[3]
         kept.append(block)
     while kept:
-        placed = _stack_rows(kept, last_row, room)
+        placed = _stack_rows(kept, last_row, room, gap, padding)
         if not any(
             _touches_cells(keep_clear, row, col, width)
             for row, col, width, _action, _segments in placed
@@ -622,18 +651,53 @@ def legend_placements(
         placed = []
     return placed
 
-def _stack_rows(kept, last_row: int, room: int) -> list:
-    """The rows of the kept lines, stacked upwards from `last_row`."""
+def _stack_rows(kept, last_row: int, room: int, gap: str = "none", padding: int = 0) -> list:
+    """The rows of the kept lines, stacked upwards from `last_row`, with a gap row
+    before each block that asks for one (None segments until the width is known),
+    then the box: `padding` columns on both sides of every row and `padding` rows
+    above and below. Without a box (padding 0) the text rows keep their own width."""
     placed = []
-    row = last_row - sum(len(rows) for _line, rows, _switch in kept) + 1
-    for line, rows, switch_row in kept:
+    row = last_row - sum(len(rows) + spaced for _line, rows, _switch, spaced in kept) + 1
+    for line, rows, switch_row, spaced in kept:
+        if spaced:
+            placed.append((row, room, 0, None, None))
+            row += 1
         for index, segments in enumerate(rows):
             width = min(_width(segments), room)
             segments = _cut(segments, width)
             action = line.action if index == switch_row else None
-            placed.append((row, room - width, width, action, segments))
+            placed.append((row, padding + room - width, width, action, segments))
             row += 1
-    return placed
+    text_cols = [col for _row, col, width, _action, segments in placed if segments is not None]
+    if not text_cols:
+        return []
+    inner_left = min(text_cols)
+    inner_width = padding + room - inner_left
+    if not padding:
+        # No box: a gap row is as wide as the widest text row.
+        return [
+            (row_, inner_left, inner_width, None, _gap_segments(gap, inner_width))
+            if segments is None else (row_, col, width, action, segments)
+            for row_, col, width, action, segments in placed
+        ]
+    left, total = inner_left - padding, inner_width + 2 * padding
+    side = [(" " * padding, None, 0)]
+    boxed = [(placed[0][0] - 1 - offset, left, total, None, [(" " * total, None, 0)]) for offset in range(padding)][::-1]
+    for row_, col, width, action, segments in placed:
+        if segments is None:
+            segments = _gap_segments(gap, inner_width)
+        else:
+            segments = [(" " * (col - inner_left), None, 0), *segments] if col > inner_left else segments
+        boxed.append((row_, left, total, action, side + segments + side))
+    end = placed[-1][0]
+    boxed += [(end + 1 + offset, left, total, None, [(" " * total, None, 0)]) for offset in range(padding)]
+    return boxed
+
+def _gap_segments(gap: str, width: int) -> LegendSegments:
+    """The row between two layers' entries: a dim thin line, or blank."""
+    if gap == "line":
+        return [(LEGEND_GAP_GLYPH * width, None, DIM_ATTR)]
+    return [(" " * width, None, 0)]
 
 
 def _cut(segments: LegendSegments, width: int) -> LegendSegments:
@@ -652,12 +716,14 @@ def draw_map_legend(area: _MapArea, placed) -> list[tuple[int, int, int, str]]:
     """Legend of the active layers (see legend_placements), stacked directly
     above the fixed bottom row shared by the slider and scale bar."""
     hits: list[tuple[int, int, int, str]] = []
+    background = legend_style()[2]   # the box (#56); "" = the map's own colour under each cell
     for row, col, total, action, segments in placed:
         if action:
             hits.append((area.top + row, area.left + col, area.left + col + total, action))
         for text, color, extra in segments:
             for char in text:
-                area.put(row, col, char, color or LEGEND_TEXT_COLOR, area.text_bg_at(row, col), extra)
+                bg = background or area.text_bg_at(row, col)
+                area.put(row, col, char, color or LEGEND_TEXT_COLOR, bg, extra)
                 col += 1
     return hits
 
@@ -832,17 +898,39 @@ def panel_button_slot(
         return None
     return top + height - 1, left + 2, text
 
+def legend_button_slot(
+    map_rect: Rect, panel_visible: bool, panel_button: bool = True, legend_visible: bool = True
+) -> tuple[int, int, str] | None:
+    """(screen row, screen x, text) of the legend's show / hide button (#56), on
+    the map box's bottom border after the panel button (at its place on a tab
+    without one), or None when it does not fit. Shared by drawing and mouse
+    handling."""
+    top, left, height, width = map_rect
+    if height < 2:
+        return None
+    panel = panel_button_slot(map_rect, panel_visible, panel_button)
+    x = panel[1] + len(panel[2]) + 1 if panel is not None else left + 2
+    text = f" {LEGEND_BUTTON_HIDE if legend_visible else LEGEND_BUTTON_SHOW} "
+    if x + len(text) + 2 > left + width:
+        return None
+    return top + height - 1, x, text
+
 def border_button_slots(
-    map_rect: Rect, panel_visible: bool, labels: list[str], panel_button: bool = True
+    map_rect: Rect, panel_visible: bool, labels: list[str], panel_button: bool = True,
+    legend_button: bool = False, legend_visible: bool = True,
 ) -> list[tuple[int, int, str]]:
     """(screen row, screen x, text) of the layer buttons on the map box's bottom
-    border, laid out after the panel button; buttons that do not fit are left
-    out. Shared by drawing and mouse handling so the two can never disagree."""
+    border, laid out after the panel button (and the legend button, when shown);
+    buttons that do not fit are left out. Shared by drawing and mouse handling so
+    the two can never disagree."""
     top, left, height, width = map_rect
     if height < 2:
         return []
     panel = panel_button_slot(map_rect, panel_visible, panel_button)
     x = panel[1] + len(panel[2]) + 1 if panel is not None else left + 2
+    legend = legend_button_slot(map_rect, panel_visible, panel_button, legend_visible) if legend_button else None
+    if legend is not None:
+        x = legend[1] + len(legend[2]) + 1
     slots = []
     for label in labels:
         text = f" {label} "
@@ -963,19 +1051,30 @@ def draw_map_box(
     buttons: list[str] | None = None,
     keep_clear=(),
     credits=(),
+    legend_button: bool = False,
+    legend_visible: bool = True,
 ) -> list[tuple[int, int, int, str]]:
     """Draws the map box. Returns the clickable legend lines (see draw_map_legend).
     `keep_clear` holds more map-area cells (row, first col, end col) that place
     labels must not touch, e.g. the status lines drawn over the map afterwards;
     the footer row and the credit lines are kept clear here, and the credit block
     moves up a row when the footer row cannot hold it (see credits_lift).
-    `credits` are the layers' current credit lines (see Layer.credits)."""
+    `credits` are the layers' current credit lines (see Layer.credits).
+    `legend_button` draws the legend's show / hide button; with `legend_visible`
+    False the legend is not drawn (#56)."""
     draw_box(window, top, left, height, width, MAP_BOX_TITLE)
-    button = panel_button_slot((top, left, height, width), panel_visible, panel_button)
+    rect = (top, left, height, width)
+    button = panel_button_slot(rect, panel_visible, panel_button)
     if button is not None:
         button_row, button_x, button_text = button
         safe_addstr(window, button_row, button_x, button_text, curses.A_BOLD)
-    for row, x, text in border_button_slots((top, left, height, width), panel_visible, buttons or [], panel_button):
+    legend_slot = legend_button_slot(rect, panel_visible, panel_button, legend_visible) if legend_button else None
+    if legend_slot is not None:
+        safe_addstr(window, legend_slot[0], legend_slot[1], legend_slot[2], curses.A_BOLD)
+    if not legend_visible:
+        legend = None
+    for row, x, text in border_button_slots(rect, panel_visible, buttons or [], panel_button,
+                                            legend_button, legend_visible):
         safe_addstr(window, row, x, text, curses.A_BOLD)
     area = _MapArea(window, top, left, height, width, frame, colors)
     lift = credits_lift(area.width, slider, frame, center_lat)

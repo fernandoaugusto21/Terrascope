@@ -84,6 +84,7 @@ app:
   keys:
     quit: "q"
     toggle_panel: "h"
+    toggle_legend: ";"             # show / hide the map legend (also its button on the map's bottom border)
     search: "/"
     filter: "o"
     about: "?"
@@ -185,9 +186,17 @@ map:
   # max_width_fraction of the map wide (never narrower than min_width columns), so a long
   # key wraps between its items onto more rows; a title and its on/off switch stay on the
   # first row. Consecutive title-only lines share a row, joined by " · ".
+  # title_style: upper = headings (a layer's title line) in capitals, its switch not bold; plain =
+  # as the layer wrote them. entry_gap: the row before each layer's heading but the first: line (a
+  # dim thin line), blank, or none. background: the legend's box colour ("" = no box: the text keeps
+  # the map's water / land colour under it); padding: cells of box around the text.
   legend:
     max_width_fraction: 0.5
     min_width: 32            # the longest label of the CGE key is 30 cells, so it fits one row
+    title_style: upper
+    entry_gap: line
+    background: "#000000"
+    padding: 1
 
 # ---------------------------------------------------------------------------
 # Screen layout, widgets, modals

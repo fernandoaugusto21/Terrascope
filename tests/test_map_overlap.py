@@ -19,6 +19,7 @@ from terrascope.core.tabs import TABS
 from terrascope.core.ui.colors import ColorManager
 from terrascope.core.ui.constants import MAP_EDGE_PAD_Y, OSM_CREDIT, _SCALE_SYMBOLS
 from terrascope.core.ui.layout import dropdown_rect
+from terrascope.core.ui.map import legend_style
 from terrascope.core.world import Frame
 
 SCREEN_WIDTH = 120
@@ -201,10 +202,11 @@ def _map_top_left(app, height: int, width: int = SCREEN_WIDTH) -> tuple[int, int
     [
         ("Belo Horizonte", -4, False),  # starts left of the legend and runs into it
         ("Belo Horizonte", 0, False),   # starts on the legend's first cell
-        ("Recife", -6, True),           # ends right before the legend: untouched
+        ("Recife", -6, True),           # ends right before the legend's box: untouched
     ],
 )
 def test_city_label_meeting_the_legend_is_left_out_whole(label, column_offset, shown):
+    column_offset -= legend_style()[3]   # the box's padding, left of the legend's text
     tab = _tab("map")
     height = 24
     legend = [SidebarLine(text=LEGEND_TEXT)]
@@ -519,7 +521,8 @@ def test_a_legend_line_stops_above_a_lifted_credit():
     _, screen = _draw(tab, height, width=100, slider=_radar(), legend=[SidebarLine(text=legend_text.strip())])
     osm_row, _ = screen.find(OSM_CREDIT)
     legend = screen.find(legend_text.strip())
-    assert legend is not None and legend[0] == osm_row - 1   # the legend stacks above the credit
+    # The legend stacks above the credit, its box's padding rows between them.
+    assert legend is not None and legend[0] == osm_row - 1 - legend_style()[3]
 
 
 @pytest.mark.parametrize("width", [76, 80, 84, 88])
