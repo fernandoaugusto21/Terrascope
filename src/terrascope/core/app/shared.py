@@ -45,7 +45,7 @@ from terrascope.core.ui import (
     tab_slots,
     timezone_choices,
 )
-from terrascope.core.tabs import START_TAB, TABS
+from terrascope.core.tabs import TABS, start_tab
 from terrascope.core.mapdata import PROVINCE_FILE, download_progress, startup_progress
 from terrascope.core.world import Frame, WorldMap
 

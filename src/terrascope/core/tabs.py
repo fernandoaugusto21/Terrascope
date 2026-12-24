@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from terrascope.core.config import CFG, tab_items
 from terrascope.core.i18n import _
@@ -64,6 +65,55 @@ def _build(item: dict) -> Tab:
         zoom_max=None if item.get("zoom_max") is None else float(item["zoom_max"]),
     )
 
-TABS: tuple[Tab, ...] = tuple(_build(item) for item in tab_items())
+class _Tabs(Sequence):
+    """The tabs, built on first use, once the plugin tabs are loaded (#46).
 
-START_TAB = int(CFG["tabs"]["start_tab"])  # index of the tab shown at launch
+    Built at import, a plugin whose tab function imported this module (directly, or
+    through terrascope.core.ui) froze the list with only the tabs loaded so far: its
+    own tab and every later one were missing from the tab bar and --tab, though
+    --list-tabs showed them. Importing is now harmless. Using the list while the tab
+    plugins are being called raises, and the core skips that plugin with a warning
+    that names it."""
+
+    def __init__(self) -> None:
+        self._tabs: tuple[Tab, ...] | None = None
+
+    def _all(self) -> tuple[Tab, ...]:
+        if self._tabs is None:
+            from terrascope.core import plugins
+
+            if plugins.tabs_loading():
+                raise RuntimeError(
+                    "the tab list was used while the tab plugins load; "
+                    "a tab function must not use terrascope.core.tabs.TABS")
+            self._tabs = tuple(_build(item) for item in tab_items())
+        return self._tabs
+
+    def __getitem__(self, index):
+        return self._all()[index]
+
+    def __len__(self) -> int:
+        return len(self._all())
+
+    def __iter__(self):
+        return iter(self._all())
+
+    def __eq__(self, other) -> bool:
+        return tuple(self) == (tuple(other) if isinstance(other, (_Tabs, tuple, list)) else other)
+
+    __hash__ = None
+
+    def __repr__(self) -> str:
+        return f"TABS{self._all()!r}"
+
+TABS: Sequence[Tab] = _Tabs()
+
+def start_tab() -> int:
+    """Index of the tab shown at launch. Read when asked, not at import: a tab plugin
+    can make this module load before --tab is applied (#46)."""
+    return int(CFG["tabs"]["start_tab"])
+
+def __getattr__(name: str):
+    if name == "START_TAB":   # the old constant, for code that still imports it
+        return start_tab()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
