@@ -1,0 +1,166 @@
+# testing.py — CONFORMANCE KIT FOR PLUGIN PACKAGES (prototype for 0.20)
+# Responsible for: the checks every plugin package used to write for itself:
+# an isolated config/cache folder for the test run, the translation catalogue,
+# the entry points, the tabs the core accepts and their credits, the toggle keys,
+# and the legend's shape. Each check raises AssertionError with a readable
+# message, so it works from pytest or from a plain script.
+# Edit this file to: add a rule that every plugin must follow.
+# Not here: tests of a plugin's own behaviour (parsers, sources); those stay in
+# the plugin.
+#
+# Use from a plugin's tests/conftest.py, before anything imports the settings:
+#     from terrascope import testing
+#     testing.isolate("terrascope-rmsp")
+#     testing.compile_catalogues(LOCALE_DIR, "terrascope_rmsp")
+
+from __future__ import annotations
+
+import importlib.metadata
+import os
+import tempfile
+from pathlib import Path
+from typing import Iterable
+
+
+def isolate(prefix: str) -> Path:
+    """Point the config and cache folders at a fresh temporary folder, and drop the
+    environment variables that would load the user's settings or catalogues."""
+    root = Path(tempfile.mkdtemp(prefix=f"{prefix}-tests-"))
+    os.environ.setdefault("XDG_CONFIG_HOME", str(root / "config"))
+    os.environ.setdefault("XDG_CACHE_HOME", str(root / "cache"))
+    os.environ.pop("terrascope_CONFIG", None)
+    os.environ.pop("terrascope_LOCALE_DIR", None)
+    return root
+
+
+def compile_catalogues(locale_dir: Path, domain: str) -> None:
+    """Compile the .po files of `domain` to .mo when missing or older (the .mo files
+    are build output, not in git). Without babel, nothing happens."""
+    try:
+        from babel.messages.mofile import write_mo
+        from babel.messages.pofile import read_po
+    except ImportError:
+        return
+    for po in Path(locale_dir).glob(f"*/LC_MESSAGES/{domain}.po"):
+        mo = po.with_suffix(".mo")
+        if mo.exists() and mo.stat().st_mtime >= po.stat().st_mtime:
+            continue
+        with open(po, "rb") as source:
+            catalog = read_po(source)
+        with open(mo, "wb") as target:
+            write_mo(target, catalog)
+
+
+def start_in_english() -> None:
+    """Tests read English unless they switch; the machine may be set to pt-BR."""
+    from terrascope.core import i18n
+
+    i18n.activate("en")
+
+
+def check_catalogue(locale_dir: Path, domain: str, languages: Iterable[str] = ("pt_BR",)) -> None:
+    """Every message marked in the .pot is in each language's .po, translated, and
+    the .po has no message the .pot dropped."""
+    from babel.messages.pofile import read_po
+
+    locale_dir = Path(locale_dir)
+    with open(locale_dir / f"{domain}.pot", "rb") as source:
+        wanted = {message.id for message in read_po(source) if message.id}
+    for language in languages:
+        with open(locale_dir / language / "LC_MESSAGES" / f"{domain}.po", "rb") as source:
+            catalog = read_po(source)
+        have = {message.id for message in catalog if message.id}
+        empty = sorted(str(message.id) for message in catalog if message.id and not message.string)
+        assert not empty, f"{language}: untranslated: {empty}"
+        assert have == wanted, (
+            f"{language}: missing {sorted(map(str, wanted - have))}, stale {sorted(map(str, have - wanted))}"
+        )
+
+
+def check_translation_switches(text, english: str, translated_prefix: str, language: str = "pt_BR") -> None:
+    """`text` (the package's gettext function) follows the active language."""
+    from terrascope.core import i18n
+
+    try:
+        i18n.activate(language)
+        assert text(english).startswith(translated_prefix), text(english)
+        i18n.activate("en")
+        assert text(english) == english
+    finally:
+        i18n.activate("en")
+
+
+def _entry_points(group: str, distribution: str) -> list:
+    return [
+        entry_point for entry_point in importlib.metadata.entry_points(group=group)
+        if entry_point.dist is not None and entry_point.dist.metadata["Name"] == distribution
+    ]
+
+
+def check_entry_points(distribution: str, layers: Iterable[str] = (), tabs: Iterable[str] = (),
+                       weather_providers: Iterable[str] = ()) -> None:
+    """The installed distribution registers exactly these names. Needs the package
+    installed (pip install -e), so plugins call it from a test the CI runs."""
+    from terrascope.core import plugins
+
+    for group, wanted in ((plugins.LAYER_GROUP, layers), (plugins.TAB_GROUP, tabs),
+                          ("terrascope.weather_providers", weather_providers)):
+        have = {entry_point.name for entry_point in _entry_points(group, distribution)}
+        assert have == set(wanted), f"{group}: registered {sorted(have)}, expected {sorted(wanted)}"
+
+
+def check_toggle_keys(*distributions: str) -> None:
+    """The core accepts the toggle key of every layer these distributions register,
+    checked in order, so a key used by an earlier distribution counts as taken."""
+    from terrascope.core import plugins
+
+    reserved = plugins.reserved_toggle_keys()
+    taken: dict[str, str] = {}
+    for distribution in distributions:
+        for entry_point in _entry_points(plugins.LAYER_GROUP, distribution):
+            layer = entry_point.load()
+            problem = plugins.toggle_key_problem(layer.toggle_key, taken, reserved)
+            assert problem is None, f"{entry_point.name}: {problem}"
+            if layer.toggle_key:
+                taken[layer.toggle_key.lower()] = entry_point.name
+
+
+def check_tab(tab: dict, credited: Iterable[type] = ()) -> None:
+    """The core accepts the tab as it is (keys, zoom limit), and its attribution line
+    names the credit of each layer class in `credited`."""
+    from terrascope.core import config, plugins
+
+    unknown = set(tab) - set(plugins.TAB_KEYS)
+    assert not unknown, f"tab {tab.get('name')}: keys the core does not know: {sorted(unknown)}"
+    plugins.normalize_tab(dict(tab), set())   # raises when the core would skip it
+    if "zoom_max" in tab:
+        assert tab["zoom_max"] <= config.TAB_ZOOM_MAX_LIMIT
+    attribution = tab.get("attribution", "")
+    for layer in credited:
+        credit = getattr(layer, "credit", "")
+        assert credit and credit in attribution, f"tab {tab['name']}: attribution lacks {credit!r}"
+
+
+def check_legend_shape(layer, max_lines: int = 2) -> None:
+    """The legend starts with a bold heading and stays within `max_lines` lines."""
+    lines = layer.legend_lines()
+    assert lines, f"{layer.name}: empty legend"
+    assert len(lines) <= max_lines, f"{layer.name}: {len(lines)} legend lines"
+    assert lines[0].bold, f"{layer.name}: the first legend line is not a heading"
+
+
+def check_source_legend(layer, title: str | None = None) -> None:
+    """For a data-source layer (error, status and data_time attributes, as in
+    TerrascopeBrCore's SourceLayer): fresh data shows the heading and at most one key
+    line, without repeating "updated"; a fetch error replaces the key with the status."""
+    import time
+
+    layer.data_time, layer.error = time.time(), ""
+    lines = layer.legend_lines()
+    check_legend_shape(layer)
+    if title is not None:
+        assert lines[0].text == title
+    assert all(line.text != "updated" for line in lines)
+    layer.data_time, layer.error = None, "HTTP 503"
+    lines = layer.legend_lines()
+    assert len(lines) == 2 and lines[1].text == layer.status, [line.text for line in lines]
