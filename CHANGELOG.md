@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--tab` matches a tab name with a hyphen for an underscore and the case ignored (#49): the GRANDE SP plugin tab (`grande_sp`) opens with `--tab grande-sp` too. The error message still lists the names as the tabs define them.
 - Fix the place search box covering the status lines on the map (#50): both start at the map's top-left corner, so a download status ("LOADING BORDERS 10M 42%") showed only its end beside the box. While the search is open the status lines start on the first row below the box, which stays where it is.
 - Fix the place search showing the country in English in a Portuguese interface (#34): the country after each city now takes the countries file's `NAME_PT`, matched as the map's country labels are (by name, else by the place's ISO code): "São Paulo · Brasil", "Tokyo · Japão". The search matches the country in both languages ("brasil" and "brazil"). City names are unchanged, and in English nothing changes.
 - Fix a plugin tab missing from the tab bar and `--tab` while `--list-tabs` listed it (#46): `TABS` was built when `terrascope.core.tabs` was first imported, and a tab plugin that imported it (directly, or through `terrascope.core.ui`) while the tab plugins loaded froze the list with the tabs loaded so far. `TABS` is now built on first use, after the plugin tabs; a tab function that uses it while they load is skipped with a warning naming the plugin. The start tab is read when the app starts (`tabs.start_tab()`), not at that import, so `--tab` is no longer lost the same way; `tabs.START_TAB` still works.
