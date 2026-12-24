@@ -5,6 +5,8 @@ from __future__ import annotations
 import difflib
 import unicodedata
 
+from terrascope.core.mapdata import country_display_name
+
 from .shared import (
     KEYS,
     TABS,
@@ -25,7 +27,8 @@ def place_matches(places: list[tuple], query: str, limit: int = PLACE_SEARCH_LIM
     start with it, then a word that does ("york" -> New York), then any name
     or country containing it. `places` is sorted biggest first, so ties go to
     the bigger place. Only when none of those match, the closest spellings
-    ("seol" -> Seoul). Nothing typed = the biggest places."""
+    ("seol" -> Seoul). Nothing typed = the biggest places. The country matches
+    in English and as the interface shows it ("brazil" and "brasil")."""
     needle = " ".join(_fold(query).replace(",", " ").split())
     if not needle:
         return places[:limit]
@@ -38,7 +41,7 @@ def place_matches(places: list[tuple], query: str, limit: int = PLACE_SEARCH_LIM
             tiers[1].append(place)
         elif any(word.startswith(needle) for word in name.replace("-", " ").split()):
             tiers[2].append(place)
-        elif needle in f"{name} {_fold(place[5])}":
+        elif needle in f"{name} {_fold(place[5])} {_fold(country_display_name(place[5]))}":
             tiers[3].append(place)
         if len(tiers[0]) >= limit:
             break  # nothing later can outrank these
@@ -56,6 +59,7 @@ def place_matches(places: list[tuple], query: str, limit: int = PLACE_SEARCH_LIM
 
 def place_label(place: tuple) -> str:
     _lon, _lat, name, _capital, _population, country = place
+    country = country_display_name(country)
     return f"{name} \u00b7 {country}" if country else name
 
 

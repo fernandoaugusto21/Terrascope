@@ -139,3 +139,33 @@ def test_english_interface_ignores_the_file(portuguese):
     i18n.activate("en")
     assert _labels()[2] == "Singapore"
     assert _labels()[0] == "People's Republic of China"
+
+
+# ---- the country after a city in the place search (#34) ---------------------------
+
+def _place(name, country, code, tmp_path):
+    path = tmp_path / "places_test.geojson"
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"NAME": name, "ADM0NAME": country, "ISO_A2": code, "POP_MAX": 1000},
+         "geometry": {"type": "Point", "coordinates": [0.0, 0.0]}}]}), encoding="utf-8")
+    return mapdata.load_places_file(path)[0]
+
+
+def test_the_place_search_shows_the_country_as_the_map_does(portuguese):
+    from terrascope.core.app.places import place_label, place_matches
+
+    _write(portuguese, FEATURES)
+    singapore = _place("Singapore", "Singapore", "SG", portuguese)
+    oslo = _place("Oslo", "Kingdom of Norway", "NO", portuguese)   # no name match: the code decides
+    assert place_label(singapore) == "Singapore \u00b7 Singapura"
+    assert place_label(oslo) == "Oslo \u00b7 Noruega"
+    assert place_matches([singapore, oslo], "noruega") == [oslo]
+    assert place_matches([singapore, oslo], "norway") == [oslo]   # the English name still matches
+
+
+def test_the_place_search_keeps_the_english_country_in_english(portuguese):
+    from terrascope.core.app.places import place_label
+
+    _write(portuguese, FEATURES)
+    i18n.activate("en")
+    assert place_label(_place("Singapore", "Singapore", "SG", portuguese)) == "Singapore \u00b7 Singapore"
