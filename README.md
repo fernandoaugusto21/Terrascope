@@ -217,6 +217,7 @@ map appears. Errors and background warnings are written to the log file shown by
 | `/` | Search: find a city on the Map, Time and Weather tabs; callsign / ICAO on the Planes tab |
 | `O` | Open filter prompt |
 | `H` | Show or hide the panel |
+| `;` | Show or hide the map legend |
 | `?` | Open the welcome/help modal |
 | `Esc` | Close prompts or clear selection/filter state |
 | `Q` | Quit |

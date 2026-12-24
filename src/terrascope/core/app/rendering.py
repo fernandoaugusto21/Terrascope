@@ -316,6 +316,8 @@ class RenderingMixin:
             self.world.center_lat,
             panel_visible=self.panel_visible,
             panel_button=self.panel_allowed(),
+            legend_button=True,
+            legend_visible=self.legend_visible,
             slider=slider,
             attribution=TABS[self.active_tab].attribution,
             credits=self._frame_credits,

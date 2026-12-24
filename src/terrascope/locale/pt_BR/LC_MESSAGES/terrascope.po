@@ -101,6 +101,10 @@ msgstr "deslizador tocar/pausar"
 msgid "timezone"
 msgstr "fuso horário"
 
+#: src/terrascope/core/cli.py:69
+msgid "toggle legend"
+msgstr "alternar legenda"
+
 #: src/terrascope/core/cli.py:87
 msgid "an integer"
 msgstr "um inteiro"
@@ -1246,6 +1250,14 @@ msgstr "MOSTRAR PAINEL"
 #: src/terrascope/core/ui/constants.py:119
 msgid "HIDE PANEL"
 msgstr "OCULTAR PAINEL"
+
+#: src/terrascope/core/ui/constants.py:123
+msgid "SHOW LEGEND"
+msgstr "MOSTRAR LEGENDA"
+
+#: src/terrascope/core/ui/constants.py:125
+msgid "HIDE LEGEND"
+msgstr "OCULTAR LEGENDA"
 
 #: src/terrascope/core/ui/constants.py:121
 msgid "CLICK A MARKER"

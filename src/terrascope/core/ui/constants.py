@@ -41,6 +41,8 @@ QUIT_KEY = _first_key(CFG["app"]["keys"]["quit"]).upper()
 
 PANEL_KEY = _first_key(CFG["app"]["keys"]["toggle_panel"]).upper()
 
+LEGEND_KEY = _first_key(CFG["app"]["keys"].get("toggle_legend") or ";").upper()
+
 OUTER_MARGIN = tuple(UI["outer_margin"])
 
 LAYER_BAR_HEIGHT = UI["tab_bar_height"]
@@ -117,6 +119,10 @@ MAP_BOX_TITLE = _("WORLD MAP")
 PANEL_BUTTON_SHOW = f"[{PANEL_KEY}] {_('SHOW PANEL')}"
 
 PANEL_BUTTON_HIDE = f"[{PANEL_KEY}] {_('HIDE PANEL')}"
+
+LEGEND_BUTTON_SHOW = f"[{LEGEND_KEY}] {_('SHOW LEGEND')}"
+
+LEGEND_BUTTON_HIDE = f"[{LEGEND_KEY}] {_('HIDE LEGEND')}"
 
 INFO_PLACEHOLDER = (_("CLICK A MARKER"), "", _("to inspect its"), _("information."))
 

@@ -37,6 +37,7 @@ from terrascope.core.ui import (
     map_area_origin,
     dropdown_rect,
     info_arrow_positions,
+    legend_button_slot,
     panel_button_slot,
     safe_addstr,
     draw_box,
@@ -126,6 +127,7 @@ KEYS = {
     "interrupt": {3},  # Ctrl+C when the terminal delivers it as a character, not SIGINT
     "clear": {27},
     "toggle_panel": _chars(_KEY_CONFIG["toggle_panel"]),
+    "toggle_legend": _chars(_KEY_CONFIG.get("toggle_legend") or ";"),
     "search": _chars(_KEY_CONFIG["search"]),
     "filter": _chars(_KEY_CONFIG["filter"]),
     "about": _chars(_KEY_CONFIG["about"]),

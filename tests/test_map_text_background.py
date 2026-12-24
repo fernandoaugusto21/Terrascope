@@ -42,7 +42,8 @@ def _area(painted: bool, land: bool = True) -> tuple[map_ui._MapArea, _Colors]:
     return map_ui._MapArea(_Window(), 0, 0, HEIGHT + 2, WIDTH + 4, frame, colors), colors
 
 
-def test_the_legend_keeps_the_land_colour_over_a_painted_area():
+def test_the_legend_keeps_the_land_colour_over_a_painted_area(monkeypatch):
+    monkeypatch.setitem(map_ui.MAP_CONFIG["legend"], "background", "")   # no box: the map's colours
     area, colors = _area(painted=True)
     plain, _ = _area(painted=False)
     assert area.bg_at(2, 3) == WARNING   # the map cell keeps the layer's background
@@ -51,6 +52,13 @@ def test_the_legend_keeps_the_land_colour_over_a_painted_area():
     backgrounds = {bg for _, bg in colors.calls}
     assert WARNING not in backgrounds
     assert backgrounds == {plain.bg_at(2, 3)}
+
+
+def test_the_legend_box_paints_its_own_colour_over_a_painted_area(monkeypatch):
+    monkeypatch.setitem(map_ui.MAP_CONFIG["legend"], "background", "#000000")
+    area, colors = _area(painted=True)
+    map_ui.draw_map_legend(area, [(2, 3, 5, None, [("Aviso", None, 0)])])
+    assert {bg for _, bg in colors.calls} == {"#000000"}
 
 
 def test_overlay_text_keeps_the_water_colour_over_a_painted_area():

@@ -96,6 +96,10 @@ msgstr ""
 msgid "timezone"
 msgstr ""
 
+#: src/terrascope/core/cli.py:69
+msgid "toggle legend"
+msgstr ""
+
 #: src/terrascope/core/cli.py:87
 msgid "an integer"
 msgstr ""
@@ -1176,6 +1180,14 @@ msgstr ""
 
 #: src/terrascope/core/ui/constants.py:119
 msgid "HIDE PANEL"
+msgstr ""
+
+#: src/terrascope/core/ui/constants.py:123
+msgid "SHOW LEGEND"
+msgstr ""
+
+#: src/terrascope/core/ui/constants.py:125
+msgid "HIDE LEGEND"
 msgstr ""
 
 #: src/terrascope/core/ui/constants.py:121

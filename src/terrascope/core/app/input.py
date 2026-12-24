@@ -15,6 +15,9 @@ from .shared import (
 )
 
 class InputMixin:
+    # The map legend is shown (#56); the ; key and its button on the map's bottom
+    # border flip it for the session.
+    legend_visible = True
 
     def apply_pending_home_view(self, width: int, height: int) -> None:
         """Apply a home view that was opened before the first frame (select_tab),
@@ -36,6 +39,11 @@ class InputMixin:
             # while the prompt is open).
             self.cancel_input_mode()
         self.world.dirty = True  # the map box changes size
+
+    def toggle_legend(self) -> None:
+        """Show / hide the map legend (the ; key or its button on the map's bottom border)."""
+        self.legend_visible = not self.legend_visible
+        self.world.dirty = True
 
     def select_tab(self, index: int) -> None:
         """Make tab `index` active: switch on exactly the layers it lists."""
@@ -323,6 +331,9 @@ class InputMixin:
         if key in KEYS["toggle_panel"]:
             if self.panel_allowed():
                 self.toggle_panel()
+            return
+        if key in KEYS["toggle_legend"]:
+            self.toggle_legend()
             return
         if key in KEYS["about"]:
             self.welcome_visible = True
