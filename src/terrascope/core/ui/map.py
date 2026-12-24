@@ -852,6 +852,16 @@ def border_button_slots(
         x += len(text) + 1
     return slots
 
+def _without_osm(part: str) -> str:
+    """A tab credit part without its OpenStreetMap item, which OSM_CREDIT
+    already names: in a comma-separated list only that item goes ("IBGE,
+    INPE, OpenStreetMap" -> "IBGE, INPE", #53); a part that is only the
+    OpenStreetMap credit becomes ""."""
+    if "OpenStreetMap" not in part:
+        return part
+    items = [item.strip() for item in part.split(",")]
+    return ", ".join(item for item in items if item and "OpenStreetMap" not in item)
+
 def attribution_lines(text: str, credits=()) -> list[str]:
     """The credit lines of a tab, top to bottom: the layers' current credits
     (`credits`, see Layer.credits, as given), the tab's own data source(s), then
@@ -859,8 +869,8 @@ def attribution_lines(text: str, credits=()) -> list[str]:
     "Flights: " style prefix is dropped."""
     layer_credits = []
     for part in text.split(" \u00b7 "):
-        part = part.split(": ", 1)[-1].strip()
-        if part and "OpenStreetMap" not in part:
+        part = _without_osm(part.split(": ", 1)[-1].strip())
+        if part:
             layer_credits.append(part)
     # Each layer credit once, and not again when the tab already names it.
     extra = [line for line in dict.fromkeys(str(line).strip() for line in credits)

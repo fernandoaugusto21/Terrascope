@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix a tab credit that ends its list with OpenStreetMap being dropped whole (#53): the credit parts that named OpenStreetMap were left out so as not to repeat the © OpenStreetMap contributors line, which hid "Data: IBGE, INPE, …, OpenStreetMap" entirely. Only the OpenStreetMap item of a comma-separated list is left out now; a part goes only when nothing else is left.
 - `--tab` matches a tab name with a hyphen for an underscore and the case ignored (#49): the GRANDE SP plugin tab (`grande_sp`) opens with `--tab grande-sp` too. The error message still lists the names as the tabs define them.
 - Fix the place search box covering the status lines on the map (#50): both start at the map's top-left corner, so a download status ("LOADING BORDERS 10M 42%") showed only its end beside the box. While the search is open the status lines start on the first row below the box, which stays where it is.
 - Fix the place search showing the country in English in a Portuguese interface (#34): the country after each city now takes the countries file's `NAME_PT`, matched as the map's country labels are (by name, else by the place's ISO code): "São Paulo · Brasil", "Tokyo · Japão". The search matches the country in both languages ("brasil" and "brazil"). City names are unchanged, and in English nothing changes.
