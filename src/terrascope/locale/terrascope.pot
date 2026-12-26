@@ -1190,6 +1190,10 @@ msgstr ""
 msgid "HIDE LEGEND"
 msgstr ""
 
+#: src/terrascope/core/ui/constants.py:127
+msgid "LEGEND"
+msgstr ""
+
 #: src/terrascope/core/ui/constants.py:121
 msgid "CLICK A MARKER"
 msgstr ""

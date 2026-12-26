@@ -16,6 +16,7 @@ from .constants import (
     BLANK_BRAILLE,
     EDGE_STEPS,
     KM_PER_DEGREE_LAT,
+    LEGEND_BOX_TITLE,
     LEGEND_TEXT_COLOR,
     MAP_BOX_TITLE,
     MAP_CONFIG,
@@ -41,6 +42,7 @@ from .constants import (
     SLIDER_PLAY,
     SLIDER_TRACK_COLUMNS,
     SliderSpec,
+    _BOX,
     _SCALE_SYMBOLS,
     curses,
     math,
@@ -495,6 +497,17 @@ def legend_style() -> tuple[str, str, str, int]:
     padding = max(0, int(settings.get("padding") or 0)) if background else 0
     return style, gap, background, padding
 
+def legend_frame() -> bool:
+    """Whether the legend's box gets a frame (map.legend.frame, #61): the side
+    panel's border characters around the padding, with the title on the top edge
+    at the right. Only a legend with a box has one."""
+    settings = MAP_CONFIG["legend"]
+    return bool(settings.get("frame")) and bool(legend_style()[2])
+
+# A gap row's segments before the box's width is known: the thin row between two
+# layers' entries (None) or the line between the "on" and "off" groups.
+_DIVIDER = "divider"
+
 def _styled(line, style: str):
     """A heading line (bold, with text) in capitals when title_style is "upper"
     (#54): a terminal has one font size, so the title stands out by its case and
@@ -603,7 +616,7 @@ def _legend_max_width(map_width: int, room: int) -> int:
     return max(1, min(room, wanted))
 
 def legend_placements(
-    area: _MapArea, lines, lift: int = 0, keep_clear=()
+    area: _MapArea, lines, lift: int = 0, keep_clear=(), off_lines=()
 ) -> list[tuple[int, int, int, str | None, list]]:
     """Where each legend row goes, in map-area cells: (row, first col, width,
     action, segments). The rows of a line stack in its order and are right-aligned
@@ -617,31 +630,45 @@ def legend_placements(
     before each heading but the first (one layer's entry from the next, #55), and a
     box of `padding` cells around the rows (#56). The box is returned as rows too:
     every row then spans the box's width, so the cells it covers are kept clear and
-    painted like the text."""
+    painted like the text.
+
+    `off_lines` are the lines of the layers switched off with their own switch
+    (#61): they go below the others, after a line across the box, so that they are
+    the first to go when the rows run out. With map.legend.frame the box gets a
+    frame one cell outside the padding (see legend_frame)."""
     placed = []
-    if not lines or area.height < 5 + MAP_EDGE_PAD_Y:
+    if not (lines or off_lines) or area.height < 5 + MAP_EDGE_PAD_Y:
         return placed
     style, gap, background, padding = legend_style()
-    room = area.width - MAP_EDGE_PAD_X - 2 * padding
+    edge = 1 if legend_frame() else 0
+    room = area.width - MAP_EDGE_PAD_X - 2 * (padding + edge)
     if room <= 0:
         return placed
     max_width = _legend_max_width(area.width, room)
-    last_row = area.height - 2 - MAP_EDGE_PAD_Y - lift - padding
+    last_row = area.height - 2 - MAP_EDGE_PAD_Y - lift - padding - edge
     blocks = []
-    for line in _join_title_lines([_styled(line, style) for line in lines], max_width):
-        rows, switch_row = _legend_rows(line, room, max_width)
-        if rows:
-            spaced = gap in ("line", "blank") and line.bold and bool(blocks)
+    for group in (lines or [], off_lines or []):
+        first = True
+        for line in _join_title_lines([_styled(line, style) for line in group], max_width):
+            rows, switch_row = _legend_rows(line, room, max_width)
+            if not rows:
+                continue
+            if first and blocks:
+                spaced = _DIVIDER   # the first line of the "off" group, below the "on" one
+            else:
+                spaced = gap in ("line", "blank") and line.bold and bool(blocks)
+            first = False
             blocks.append((line, rows, switch_row, spaced))
     kept = []
     used = 0
     for block in blocks:
-        if used + len(block[1]) + block[3] > last_row - padding:
+        need = len(block[1]) + bool(block[3])
+        if used + need > last_row - padding - edge:
             break
-        used += len(block[1]) + block[3]
+        used += need
         kept.append(block)
     while kept:
-        placed = _stack_rows(kept, last_row, room, gap, padding)
+        placed = _stack_rows(kept, last_row, room, gap, padding, edge)
         if not any(
             _touches_cells(keep_clear, row, col, width)
             for row, col, width, _action, _segments in placed
@@ -651,47 +678,82 @@ def legend_placements(
         placed = []
     return placed
 
-def _stack_rows(kept, last_row: int, room: int, gap: str = "none", padding: int = 0) -> list:
+def _stack_rows(
+    kept, last_row: int, room: int, gap: str = "none", padding: int = 0, edge: int = 0
+) -> list:
     """The rows of the kept lines, stacked upwards from `last_row`, with a gap row
-    before each block that asks for one (None segments until the width is known),
-    then the box: `padding` columns on both sides of every row and `padding` rows
-    above and below. Without a box (padding 0) the text rows keep their own width."""
+    before each block that asks for one (None segments until the width is known,
+    _DIVIDER for the line between the "on" and "off" groups), then the box:
+    `padding` columns on both sides of every row and `padding` rows above and
+    below, and with `edge` the frame around it (see _framed). Without a box
+    (padding 0, no frame) the text rows keep their own width."""
     placed = []
-    row = last_row - sum(len(rows) + spaced for _line, rows, _switch, spaced in kept) + 1
+    row = last_row - sum(len(rows) + bool(spaced) for _line, rows, _switch, spaced in kept) + 1
     for line, rows, switch_row, spaced in kept:
         if spaced:
-            placed.append((row, room, 0, None, None))
+            placed.append((row, room, 0, None, _DIVIDER if spaced == _DIVIDER else None))
             row += 1
         for index, segments in enumerate(rows):
             width = min(_width(segments), room)
             segments = _cut(segments, width)
             action = line.action if index == switch_row else None
-            placed.append((row, padding + room - width, width, action, segments))
+            placed.append((row, edge + padding + room - width, width, action, segments))
             row += 1
-    text_cols = [col for _row, col, width, _action, segments in placed if segments is not None]
+    text_cols = [col for _row, col, width, _action, segments in placed if isinstance(segments, list)]
     if not text_cols:
         return []
     inner_left = min(text_cols)
-    inner_width = padding + room - inner_left
-    if not padding:
+    inner_width = edge + padding + room - inner_left
+    if not padding and not edge:
         # No box: a gap row is as wide as the widest text row.
         return [
-            (row_, inner_left, inner_width, None, _gap_segments(gap, inner_width))
-            if segments is None else (row_, col, width, action, segments)
+            (row_, inner_left, inner_width, None,
+             _gap_segments("line" if segments == _DIVIDER else gap, inner_width))
+            if not isinstance(segments, list) else (row_, col, width, action, segments)
             for row_, col, width, action, segments in placed
         ]
     left, total = inner_left - padding, inner_width + 2 * padding
-    side = [(" " * padding, None, 0)]
+    side = [(" " * padding, None, 0)] if padding else []
     boxed = [(placed[0][0] - 1 - offset, left, total, None, [(" " * total, None, 0)]) for offset in range(padding)][::-1]
+    dividers = set()
     for row_, col, width, action, segments in placed:
-        if segments is None:
-            segments = _gap_segments(gap, inner_width)
+        if segments == _DIVIDER and edge:
+            dividers.add(row_)
+            segments, sides = [(_BOX["horizontal"] * total, None, 0)], []
+        elif segments == _DIVIDER:
+            segments, sides = _gap_segments("line", inner_width), side
+        elif segments is None:
+            segments, sides = _gap_segments(gap, inner_width), side
         else:
             segments = [(" " * (col - inner_left), None, 0), *segments] if col > inner_left else segments
-        boxed.append((row_, left, total, action, side + segments + side))
+            sides = side
+        boxed.append((row_, left, total, action, sides + segments + sides))
     end = placed[-1][0]
     boxed += [(end + 1 + offset, left, total, None, [(" " * total, None, 0)]) for offset in range(padding)]
-    return boxed
+    return _framed(boxed, dividers) if edge else boxed
+
+def _framed(boxed: list, dividers: set) -> list:
+    """The box's rows inside a frame drawn with the side panel's border characters
+    (ui.box_chars), with the legend's title on the top edge at the right (#61).
+    A row in `dividers` is the line between the "on" and "off" groups: it meets
+    both sides of the frame."""
+    left, total = boxed[0][1] - 1, boxed[0][2] + 2
+    horizontal, vertical = _BOX["horizontal"], _BOX["vertical"]
+    edge_top = horizontal * (total - 2)
+    title = f" {LEGEND_BOX_TITLE} "
+    if len(title) < total - 2:
+        edge_top = horizontal * (total - 3 - len(title)) + title + horizontal
+    framed = [(boxed[0][0] - 1, left, total, None,
+               [(_BOX["top_left"] + edge_top + _BOX["top_right"], None, 0)])]
+    for row, _col, _width, action, segments in boxed:
+        if row in dividers:
+            ends = (_BOX.get("left_tee", vertical), _BOX.get("right_tee", vertical))
+        else:
+            ends = (vertical, vertical)
+        framed.append((row, left, total, action, [(ends[0], None, 0), *segments, (ends[1], None, 0)]))
+    framed.append((boxed[-1][0] + 1, left, total, None,
+                   [(_BOX["bottom_left"] + horizontal * (total - 2) + _BOX["bottom_right"], None, 0)]))
+    return framed
 
 def _gap_segments(gap: str, width: int) -> LegendSegments:
     """The row between two layers' entries: a dim thin line, or blank."""
@@ -1053,6 +1115,7 @@ def draw_map_box(
     credits=(),
     legend_button: bool = False,
     legend_visible: bool = True,
+    legend_off=(),
 ) -> list[tuple[int, int, int, str]]:
     """Draws the map box. Returns the clickable legend lines (see draw_map_legend).
     `keep_clear` holds more map-area cells (row, first col, end col) that place
@@ -1061,7 +1124,8 @@ def draw_map_box(
     moves up a row when the footer row cannot hold it (see credits_lift).
     `credits` are the layers' current credit lines (see Layer.credits).
     `legend_button` draws the legend's show / hide button; with `legend_visible`
-    False the legend is not drawn (#56)."""
+    False the legend is not drawn (#56). `legend_off` holds the lines of the
+    layers switched off with their own switch, drawn below the others (#61)."""
     draw_box(window, top, left, height, width, MAP_BOX_TITLE)
     rect = (top, left, height, width)
     button = panel_button_slot(rect, panel_visible, panel_button)
@@ -1073,12 +1137,13 @@ def draw_map_box(
         safe_addstr(window, legend_slot[0], legend_slot[1], legend_slot[2], curses.A_BOLD)
     if not legend_visible:
         legend = None
+        legend_off = ()
     for row, x, text in border_button_slots(rect, panel_visible, buttons or [], panel_button,
                                             legend_button, legend_visible):
         safe_addstr(window, row, x, text, curses.A_BOLD)
     area = _MapArea(window, top, left, height, width, frame, colors)
     lift = credits_lift(area.width, slider, frame, center_lat)
-    placed = legend_placements(area, legend, lift, keep_clear=keep_clear)
+    placed = legend_placements(area, legend, lift, keep_clear=keep_clear, off_lines=legend_off)
     legend_cells = [(row, col, col + total) for row, col, total, _, _ in placed]
     # The map's own cells may not take the colour pairs kept for the legend and
     # the rest of the interface (see ColorManager.map_cells).

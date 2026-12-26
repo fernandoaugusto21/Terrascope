@@ -19,7 +19,7 @@ from terrascope.core.tabs import TABS
 from terrascope.core.ui.colors import ColorManager
 from terrascope.core.ui.constants import MAP_EDGE_PAD_Y, OSM_CREDIT, _SCALE_SYMBOLS
 from terrascope.core.ui.layout import dropdown_rect
-from terrascope.core.ui.map import legend_style
+from terrascope.core.ui.map import legend_frame, legend_style
 from terrascope.core.world import Frame
 
 SCREEN_WIDTH = 120
@@ -206,7 +206,7 @@ def _map_top_left(app, height: int, width: int = SCREEN_WIDTH) -> tuple[int, int
     ],
 )
 def test_city_label_meeting_the_legend_is_left_out_whole(label, column_offset, shown):
-    column_offset -= legend_style()[3]   # the box's padding, left of the legend's text
+    column_offset -= legend_style()[3] + legend_frame()   # the box's padding and frame, left of the legend's text
     tab = _tab("map")
     height = 24
     legend = [SidebarLine(text=LEGEND_TEXT)]
@@ -392,9 +392,12 @@ def test_a_credit_line_stops_before_the_legend_on_its_row():
     legend = [SidebarLine(text=f"LEGEND LINE {index}") for index in range(12)]
     _, screen = _draw(tab, height, credits=[line], legend=legend)
     row, col = screen.find("Open-Meteo · forecast INMET")
-    legend_cols = [found[1] for index in range(12) if (found := screen.find(f"LEGEND LINE {index}")) and found[0] == row]
-    assert legend_cols, "the test needs a legend line on the credit row"
-    assert "X" + "LEGEND" not in screen.row(row) and screen.row(row)[legend_cols[0] - 1] == " "
+    found = [spot for index in range(12) if (spot := screen.find(f"LEGEND LINE {index}"))]
+    top, legend_col = min(spot[0] for spot in found), min(spot[1] for spot in found)
+    assert top <= row, "the test needs the legend's box on the credit row"
+    # The box's left edge on that row: its frame, or its first padding cell without one.
+    edge = legend_col - legend_style()[3] - legend_frame()
+    assert screen.row(row)[edge - 1] == " " and "X" not in screen.row(row)[edge:]
 
 
 def test_a_plugin_credits_string_or_failure_does_not_break_the_drawing():
@@ -478,8 +481,8 @@ def test_a_legend_line_stops_above_a_lifted_credit():
     _, screen = _draw(tab, height, width=100, slider=_radar(), legend=[SidebarLine(text=legend_text.strip())])
     osm_row, _ = screen.find(OSM_CREDIT)
     legend = screen.find(legend_text.strip())
-    # The legend stacks above the credit, its box's padding rows between them.
-    assert legend is not None and legend[0] == osm_row - 1 - legend_style()[3]
+    # The legend stacks above the credit, its box's padding and frame rows between them.
+    assert legend is not None and legend[0] == osm_row - 1 - legend_style()[3] - legend_frame()
 
 
 @pytest.mark.parametrize("width", [76, 80, 84, 88])
