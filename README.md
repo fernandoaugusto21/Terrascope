@@ -350,6 +350,7 @@ a tab function may import it while the core loads the plugin tabs. Depend on
 (config and cache in a temporary folder, removed at exit; call it first in
 `tests/conftest.py`), `compile_catalogues`, `core_settings(...)` and
 `in_language(...)` (settings and language changed for one `with` block),
+`patch_core(monkeypatch, ...)` (the same settings for one pytest test),
 `layer_order()`, and the checks of entry points, toggle keys, tabs, legends and
 catalogues (`check_*`).
 

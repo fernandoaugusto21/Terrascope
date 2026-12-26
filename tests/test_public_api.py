@@ -35,6 +35,20 @@ def test_core_settings_change_the_settings_inside_the_with_only(tmp_path):
     assert "kit_demo" not in config.CFG["map"]
 
 
+def test_patch_core_changes_the_settings_until_the_test_ends(tmp_path):
+    from terrascope.core import config
+
+    cache, fetching, blend = api.cache_dir(), api.fetching_enabled(), api.get_path("map.transparent_blend_color")
+    patch = pytest.MonkeyPatch()
+    testing.patch_core(patch, cache_dir=tmp_path, fetching=not fetching, config_dir=tmp_path / "config",
+                       values={"map.transparent_blend_color": "#010203", "map.kit_demo": 1})
+    assert (api.cache_dir(), api.fetching_enabled(), api.config_dir()) == (tmp_path, not fetching, tmp_path / "config")
+    assert api.get_path("map.transparent_blend_color") == "#010203" and api.get_path("map.kit_demo") == 1
+    patch.undo()
+    assert (api.cache_dir(), api.fetching_enabled()) == (cache, fetching)
+    assert api.get_path("map.transparent_blend_color") == blend and "kit_demo" not in config.CFG["map"]
+
+
 def test_in_language_switches_and_comes_back_to_english():
     with testing.in_language("pt_BR"):
         assert api.language() == "pt_BR"

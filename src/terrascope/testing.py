@@ -111,6 +111,27 @@ def core_settings(*, cache_dir: Path | None = None, fetching: bool | None = None
             setattr(config, attribute, value)
 
 
+def patch_core(monkeypatch, *, cache_dir: Path | None = None, fetching: bool | None = None,
+               config_dir: Path | None = None, values: dict[str, Any] | None = None) -> None:
+    """core_settings() for a pytest test: the same settings, changed through pytest's
+    `monkeypatch`, so they are put back when the test ends. It can be called at any
+    point of a test or fixture, more than once."""
+    from terrascope.core import config
+
+    if cache_dir is not None:
+        monkeypatch.setattr(config, "CACHE_DIR", Path(cache_dir))
+    if fetching is not None:
+        monkeypatch.setattr(config, "FETCH_NEW_DATA_FROM_API", bool(fetching))
+    if config_dir is not None:
+        monkeypatch.setattr(config, "USER_CONFIG_DIR", Path(config_dir))
+    for path, value in (values or {}).items():
+        *parents, last = path.split(".")
+        node = config.CFG
+        for part in parents:
+            node = node[part]
+        monkeypatch.setitem(node, last, value)
+
+
 @contextlib.contextmanager
 def in_language(language: str) -> Iterator[None]:
     """Run the body of a `with` in `language` ("pt_BR"), then go back to English."""

@@ -353,6 +353,7 @@ Declare a dependência `terrascope>=1.1`.
 `isolate(prefix)` (config e cache numa pasta temporária, apagada na saída; chame
 primeiro no `tests/conftest.py`), `compile_catalogues`, `core_settings(...)` e
 `in_language(...)` (configurações e idioma trocados num bloco `with`),
+`patch_core(monkeypatch, ...)` (as mesmas configurações num teste do pytest),
 `layer_order()`, e as verificações de entry points, teclas, abas, legendas e
 catálogos (`check_*`).
 
