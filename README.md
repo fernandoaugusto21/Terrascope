@@ -406,6 +406,16 @@ except ImportError:
     DIM_ATTR = curses.A_DIM
 ```
 
+A layer has three states. `enabled` says the active tab lists it (and
+`--disable-layer` does not name it); the app sets it on every tab change, and the
+toggle key flips it. A layer that sets `switch_action` (an action name such as
+`"demo.toggle"`) has its own switch, `shown`: its toggle key and a legend line with
+that `action` flip `shown` instead (`toggle_shown()`), so the user can hide it
+without it leaving the tab, and the choice is kept across tabs. `drawn` says
+whether the last `render()` drew anything in the view, for a legend that leaves
+out what is not on screen. The layer draws and refreshes while `is_on()`
+(`enabled` and `shown`).
+
 Install the package in the same environment as Terrascope (`pip install -e .`),
 then run `terrascope --list-layers` and `terrascope --list-tabs`: the last column
 shows `plugin:terrascope-demo` for the new entries. Uninstalling the package
