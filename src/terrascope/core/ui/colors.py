@@ -343,19 +343,22 @@ class ColorManager:
         return attribute
 
     def _closest_pair(self, fg_rgb, bg_rgb, wanted: str = "") -> int:
-        """Pair budget used up: reuse the existing pair that looks most alike
-        (foreground matters most, then the background). `wanted` is the key asked
-        for, named in the debug lines."""
+        """Pair budget used up: reuse the existing pair that looks most alike.
+        The background matters most: a wrong cell colour (a black hole in the
+        rain, a label box changing colour mid-word) shows far more than a wrong
+        glyph colour, so a pair with the asked background wins whenever one is
+        close in foreground (#62). `wanted` is the key asked for, named in the
+        debug lines."""
         best_key = None
         best_distance = None
         for key, (fg, bg) in self._pair_colors.items():
-            distance = 4 * _rgb_distance(fg, fg_rgb)
+            distance = _rgb_distance(fg, fg_rgb)
             if bg is None and bg_rgb is None:
                 pass
             elif bg is None or bg_rgb is None:
-                distance += 30000
+                distance += 4 * 30000
             else:
-                distance += _rgb_distance(bg, bg_rgb)
+                distance += 4 * _rgb_distance(bg, bg_rgb)
             if best_distance is None or distance < best_distance:
                 best_key, best_distance = key, distance
         if self.debug and wanted not in self._pair_misses:

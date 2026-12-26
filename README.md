@@ -275,7 +275,7 @@ A separate Python package can add map layers and top-row tabs without
 changing Terrascope. Register them under two entry point groups:
 
 - `terrascope.layers`: each entry points to a subclass of
-  `terrascope.core.layer.Layer`.
+  `terrascope.api.Layer`.
 - `terrascope.tabs`: each entry points to a function that returns a list of
   dicts in the same shape as `tabs.items` in `default.yaml` (`name`, `label`,
   `color`, and optionally `blurb`, `layers`, `attribution`, `view`, ...).
@@ -312,8 +312,14 @@ are an error. A tab name is compared without case, and it cannot be only digits
 (digits select a tab by number). A plugin tab that breaks these rules is skipped
 with a warning, and the app starts without it.
 
+A tab without `attribution` gets its credit line from its layers: each layer
+names its data source in `credit` (a text, or a tuple of texts such as
+`("RainViewer", "Open-Meteo")`), and the line lists them in the order of the
+tab's `layers`, each once. OpenStreetMap goes to the fixed © OpenStreetMap
+contributors line. A tab that sets `attribution` keeps its own text.
+
 - `terrascope.weather_providers`: each entry points to a function that returns
-  a list of `WeatherProvider` instances (`terrascope.layers.weather.providers`).
+  a list of `WeatherProvider` instances (`terrascope.api`).
   A provider has a `name` (shown as SOURCE in the info box and after the city in
   the forecast title) and a `priority`, and implements `covers(latitude,
   longitude)` and `fetch(latitude, longitude)`, which returns a
@@ -325,12 +331,35 @@ with a warning, and the app starts without it.
   Open-Meteo still gives the conditions now. Both methods run in a background
   thread. A broken entry point is skipped with a warning.
 
+### The plugin API
+
+Import what the plugin needs from `terrascope.api` (Terrascope 1.1 and later):
+`Layer`, `LayerRender`, `Marker`, `SidebarLine`, `SliderSpec`, `PanelBox`,
+`InfoImage`, `CLICK_RADIUS`, `View`, `BRAILLE_BIT_WEIGHTS`, `WRAP_SHIFTS`,
+`load_places` and `MapDataError`, the weather types `WeatherProvider`,
+`WeatherReading` and `WeatherFetchError`, the settings (`CFG`, `get_path`,
+`cache_dir()`, `config_dir()`, `fetching_enabled()`, `user_agent()`), the language
+(`language()`, `translation(domain, locale_dir)`, `format_number()`), and `parse_rgba` and
+`concise_error_message`. These names keep working while `api.API_VERSION`
+keeps its first number; everything else under `terrascope.*` is internal and may
+change in any release. Importing `terrascope.api` does not load the interface, so
+a tab function may import it while the core loads the plugin tabs. Depend on
+`terrascope>=1.1`.
+
+`terrascope.testing` holds the checks every plugin's tests need: `isolate(prefix)`
+(config and cache in a temporary folder, removed at exit; call it first in
+`tests/conftest.py`), `compile_catalogues`, `core_settings(...)` and
+`in_language(...)` (settings and language changed for one `with` block),
+`patch_core(monkeypatch, ...)` (the same settings for one pytest test),
+`layer_order()`, and the checks of entry points, toggle keys, tabs, legends and
+catalogues (`check_*`).
+
 ```toml
 # pyproject.toml of the plugin package
 [project]
 name = "terrascope-demo"
 version = "0.1.0"
-dependencies = ["terrascope"]
+dependencies = ["terrascope>=1.1"]
 
 [project.entry-points."terrascope.layers"]
 demo = "terrascope_demo.layers:DemoLayer"
@@ -341,7 +370,7 @@ demo = "terrascope_demo.tabs:demo_tabs"
 
 ```python
 # terrascope_demo/layers.py
-from terrascope.core.layer import Layer, LayerRender, Marker
+from terrascope.api import Layer, LayerRender, Marker
 
 
 class DemoLayer(Layer):
@@ -384,6 +413,16 @@ except ImportError:
     DIM_ATTR = curses.A_DIM
 ```
 
+A layer has three states. `enabled` says the active tab lists it (and
+`--disable-layer` does not name it); the app sets it on every tab change, and the
+toggle key flips it. A layer that sets `switch_action` (an action name such as
+`"demo.toggle"`) has its own switch, `shown`: its toggle key and a legend line with
+that `action` flip `shown` instead (`toggle_shown()`), so the user can hide it
+without it leaving the tab, and the choice is kept across tabs. `drawn` says
+whether the last `render()` drew anything in the view, for a legend that leaves
+out what is not on screen. The layer draws and refreshes while `is_on()`
+(`enabled` and `shown`).
+
 Install the package in the same environment as Terrascope (`pip install -e .`),
 then run `terrascope --list-layers` and `terrascope --list-tabs`: the last column
 shows `plugin:terrascope-demo` for the new entries. Uninstalling the package
@@ -401,7 +440,10 @@ earthquakes, `l` day/night look). Two built-in layers with one key still stop th
 with an error. Pick a letter that none of these uses, and check the list with
 `terrascope --list-keys` and `--list-layers`.
 Plugin layers are drawn on top of the built-in ones, sorted by entry point name
-(first = underneath), whichever installed package registers each one.
+(first = underneath), whichever installed package registers each one. A layer
+that must be drawn over others names them in `draw_after` (a tuple of layer
+names, `draw_after = ("demo",)`), so its name no longer decides its place; a name
+that is not installed is ignored, and a cycle is logged and keeps the name order.
 
 ## Screenshots
 

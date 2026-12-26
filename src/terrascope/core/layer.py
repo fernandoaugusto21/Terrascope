@@ -15,7 +15,8 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from PIL import Image
-from terrascope.core.config import CFG, FETCH_NEW_DATA_FROM_API
+from terrascope.core import config
+from terrascope.core.config import CFG
 from terrascope.core.i18n import _
 
 # Shared layer settings (hardcoded; edit here).
@@ -140,6 +141,10 @@ class Layer:
     toggle_key = ""
     info_title = DEFAULT_INFO_TITLE
     enabled = True
+    # Names of plugin layers this one is drawn on top of (plugins only: the
+    # built-in layers are always underneath). Without it, plugin layers are drawn
+    # in entry point name order; with it, a layer can be renamed without moving.
+    draw_after: tuple[str, ...] = ()
     # Set True on a layer whose render_with_land() takes a third argument: the
     # country-outline image (border pixels), so it can tell borders from land.
     wants_country_image = False
@@ -164,7 +169,25 @@ class Layer:
     # Set per instance by registry.build_layers().
     origin = "built-in"
 
+    # A layer's state, from the outside in:
+    #   enabled  the active tab lists the layer and --disable-layer does not name
+    #            it. The app sets it on every tab change; the toggle key of a
+    #            layer without its own switch flips it too.
+    #   shown    the user's own switch, kept across tabs (per instance, True by
+    #            default). Only a layer that sets switch_action has one: its toggle
+    #            key and the legend line with that action flip it (toggle_shown()).
+    #   drawn    the last render() drew something in the view (per instance).
+    # The layer draws and refreshes while is_on(): enabled and shown.
+    switch_action = ""
+
+    # The data source(s) the tab's credit line names while the tab lists the
+    # layer: one text or a tuple ("IBGE", or ("RainViewer", "Open-Meteo")). A tab
+    # without its own `attribution` gets its line from these (tabs.tab_attribution).
+    credit: str | tuple[str, ...] = ""
+
     def __init__(self) -> None:
+        self.shown = True
+        self.drawn = False
         self.dirty = True
         self.selected = None
         self.last_markers: list[Marker] = []
@@ -194,9 +217,9 @@ class Layer:
             # worker halfway through replacing layer state.
             self.reload()
         if (
-            self.enabled
+            self.is_on()
             and not getattr(self, "_ordered_startup", False)
-            and FETCH_NEW_DATA_FROM_API
+            and config.FETCH_NEW_DATA_FROM_API  # read now: --offline and the tests change it
             and time.monotonic() >= self._retry_at
             and self.is_due()
         ):
@@ -251,20 +274,40 @@ class Layer:
             self.clear()
         self.dirty = True
 
+    def is_on(self) -> bool:
+        """The tab shows the layer and the user has not switched it off."""
+        return bool(self.enabled and getattr(self, "shown", True))
+
+    def toggle_shown(self) -> None:
+        """Flip the layer's own switch (see switch_action). Switched off, it drops
+        its selection: the info box must not keep a marker that is gone."""
+        self.shown = not getattr(self, "shown", True)
+        if not self.shown:
+            self.selected = None
+        self.dirty = True
+
     def handle_key(self, key: int) -> bool:
         if (
             self.toggle_key
             and 0 <= key < 256
             and chr(key).lower() == self.toggle_key.lower()
         ):
-            self.toggle()
+            if self.switch_action:
+                self.toggle_shown()
+            else:
+                self.toggle()
             return True
         return False
 
     def render(self, view: View) -> LayerRender:
         self.dirty = False
+        if not getattr(self, "shown", True):
+            self.last_markers = []
+            self.drawn = False
+            return LayerRender(None, "#000000")
         result = self.build(view)
         self.last_markers = result.markers
+        self.drawn = bool(result.markers or result.bg_cells or result.lines or result.line_layers)
         return result
 
     def render_with_land(self, view: View, land_mask: Image.Image) -> LayerRender:
@@ -331,7 +374,10 @@ class Layer:
         """Called when button `index` of border_buttons() is clicked."""
 
     def press_legend(self, action: str) -> None:
-        """Called when a legend line with this `action` (see SidebarLine) is clicked."""
+        """Called when a legend line with this `action` (see SidebarLine) is clicked.
+        The line of the layer's own switch (switch_action) flips it."""
+        if self.switch_action and action == self.switch_action:
+            self.toggle_shown()
 
     def slider(self) -> SliderSpec | None:
         """Return a SliderSpec to show a slider while this layer is on."""

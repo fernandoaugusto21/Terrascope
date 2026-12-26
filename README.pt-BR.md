@@ -274,7 +274,7 @@ Um pacote Python separado pode adicionar camadas ao mapa e abas à linha do topo
 sem alterar o Terrascope. Registre-as em dois grupos de entry points:
 
 - `terrascope.layers`: cada entrada aponta para uma subclasse de
-  `terrascope.core.layer.Layer`.
+  `terrascope.api.Layer`.
 - `terrascope.tabs`: cada entrada aponta para uma função que retorna uma lista
   de dicts no mesmo formato de `tabs.items` em `default.yaml` (`name`, `label`,
   `color` e, opcionalmente, `blurb`, `layers`, `attribution`, `view`, ...).
@@ -313,9 +313,15 @@ diferenciar maiúsculas e minúsculas e não pode conter só dígitos (os dígit
 selecionam uma aba pelo número). Uma aba de plugin que desrespeita essas regras
 é ignorada com um aviso, e o app inicia sem ela.
 
+Uma aba sem `attribution` recebe a linha de créditos das suas camadas: cada
+camada nomeia a sua fonte de dados em `credit` (um texto, ou uma tupla de textos
+como `("RainViewer", "Open-Meteo")`), e a linha as lista na ordem de `layers` da
+aba, cada uma uma vez. O OpenStreetMap vai para a linha fixa © OpenStreetMap
+contributors. Uma aba que define `attribution` mantém o próprio texto.
+
 - `terrascope.weather_providers`: cada entrada aponta para uma função que
   retorna uma lista de instâncias de `WeatherProvider`
-  (`terrascope.layers.weather.providers`). Um provedor tem um `name` (mostrado
+  (`terrascope.api`). Um provedor tem um `name` (mostrado
   como FONTE na caixa de informações e depois da cidade no título da previsão)
   e uma `priority`, e implementa `covers(latitude, longitude)` e
   `fetch(latitude, longitude)`, que retorna um `WeatherReading` com as
@@ -328,12 +334,35 @@ selecionam uma aba pelo número). Uma aba de plugin que desrespeita essas regras
   métodos rodam em uma thread de segundo plano. Um entry point com defeito é
   ignorado com um aviso.
 
+### A API dos plugins
+
+Importe o que o plugin precisa de `terrascope.api` (Terrascope 1.1 em diante):
+`Layer`, `LayerRender`, `Marker`, `SidebarLine`, `SliderSpec`, `PanelBox`,
+`InfoImage`, `CLICK_RADIUS`, `View`, `BRAILLE_BIT_WEIGHTS`, `WRAP_SHIFTS`,
+`load_places` e `MapDataError`, os tipos do clima `WeatherProvider`,
+`WeatherReading` e `WeatherFetchError`, as configurações (`CFG`, `get_path`,
+`cache_dir()`, `config_dir()`, `fetching_enabled()`, `user_agent()`), o idioma
+(`language()`, `translation(domain, locale_dir)`, `format_number()`), e `parse_rgba` e
+`concise_error_message`. Esses nomes continuam valendo enquanto o primeiro número
+de `api.API_VERSION` não mudar; todo o resto em `terrascope.*` é interno e pode
+mudar em qualquer versão. Importar `terrascope.api` não carrega a interface, então
+uma função de aba pode importá-lo enquanto o core carrega as abas dos plugins.
+Declare a dependência `terrascope>=1.1`.
+
+`terrascope.testing` reúne as verificações que os testes de todo plugin precisam:
+`isolate(prefix)` (config e cache numa pasta temporária, apagada na saída; chame
+primeiro no `tests/conftest.py`), `compile_catalogues`, `core_settings(...)` e
+`in_language(...)` (configurações e idioma trocados num bloco `with`),
+`patch_core(monkeypatch, ...)` (as mesmas configurações num teste do pytest),
+`layer_order()`, e as verificações de entry points, teclas, abas, legendas e
+catálogos (`check_*`).
+
 ```toml
 # pyproject.toml of the plugin package
 [project]
 name = "terrascope-demo"
 version = "0.1.0"
-dependencies = ["terrascope"]
+dependencies = ["terrascope>=1.1"]
 
 [project.entry-points."terrascope.layers"]
 demo = "terrascope_demo.layers:DemoLayer"
@@ -344,7 +373,7 @@ demo = "terrascope_demo.tabs:demo_tabs"
 
 ```python
 # terrascope_demo/layers.py
-from terrascope.core.layer import Layer, LayerRender, Marker
+from terrascope.api import Layer, LayerRender, Marker
 
 
 class DemoLayer(Layer):
@@ -388,6 +417,16 @@ except ImportError:
     DIM_ATTR = curses.A_DIM
 ```
 
+Uma camada tem três estados. `enabled` diz que a aba ativa a lista (e que o
+`--disable-layer` não a nomeia); o app o ajusta a cada troca de aba, e a tecla da
+camada o inverte. Uma camada que define `switch_action` (um nome de ação como
+`"demo.toggle"`) tem um interruptor próprio, `shown`: a tecla dela e uma linha da
+legenda com essa `action` invertem o `shown` (`toggle_shown()`), e assim o usuário
+a esconde sem que ela saia da aba, e a escolha vale em todas as abas. `drawn` diz
+se o último `render()` desenhou algo na vista, para uma legenda que omite o que
+não está na tela. A camada desenha e atualiza enquanto `is_on()` (`enabled` e
+`shown`).
+
 Instale o pacote no mesmo ambiente do Terrascope (`pip install -e .`) e depois
 rode `terrascope --list-layers` e `terrascope --list-tabs`: a última coluna
 mostra `plugin:terrascope-demo` para as novas entradas. Desinstalar o pacote as
@@ -405,8 +444,12 @@ de `app.keys` em `default.yaml` (por exemplo `q`, `h`, `o`, `w`, `a`, `s`,
 sismos, `l` aparência do dia/noite). Duas camadas embutidas com a mesma tecla
 continuam interrompendo o app com um erro. Escolha uma letra que nenhuma delas
 use e confira a lista com `terrascope --list-keys` e `--list-layers`.
-As camadas de plugin são desenhadas por cima das embutidas, na ordem em que os
-seus entry points são encontrados.
+As camadas de plugin são desenhadas por cima das embutidas, pelo nome do entry
+point (a primeira fica embaixo), qualquer que seja o pacote que registra cada uma.
+Uma camada que precisa ficar por cima de outras as nomeia em `draw_after` (uma
+tupla de nomes de camada, `draw_after = ("demo",)`), e então o nome não decide
+mais a posição; um nome que não está instalado é ignorado, e um ciclo é registrado
+no log e mantém a ordem dos nomes.
 
 ## Capturas de tela
 

@@ -108,6 +108,23 @@ class _Tabs(Sequence):
 
 TABS: Sequence[Tab] = _Tabs()
 
+def layer_credits(layer) -> tuple[str, ...]:
+    """The data sources a layer names in its tab's credits (Layer.credit: one
+    text, or a tuple of them)."""
+    credit = getattr(layer, "credit", "") or ()
+    if isinstance(credit, str):
+        credit = (credit,)
+    return tuple(text for text in (str(item).strip() for item in credit) if text)
+
+def tab_attribution(tab: Tab, layers) -> str:
+    """The tab's credit line: its own `attribution`, or, when it has none, the
+    credit of each layer it lists, in the tab's order and each source once."""
+    if tab.attribution:
+        return tab.attribution
+    by_name = {layer.name: layer for layer in layers}
+    sources = [source for name in tab.layers if name in by_name for source in layer_credits(by_name[name])]
+    return ", ".join(dict.fromkeys(sources))
+
 def start_tab() -> int:
     """Index of the tab shown at launch. Read when asked, not at import: a tab plugin
     can make this module load before --tab is applied (#46)."""

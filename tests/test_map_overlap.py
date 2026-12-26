@@ -235,31 +235,37 @@ def test_city_label_meeting_the_legend_is_left_out_whole(label, column_offset, s
 
 # With the bottom panel open the map is 8 to 10 rows high: five status lines
 # reach the credit rows of the weather tab, as in the reported overlap.
-@pytest.mark.parametrize("height", [20, 26])
-@pytest.mark.parametrize("count", [1, 3, 5, 8])
-def test_status_lines_stop_above_the_attribution(height, count):
+@pytest.mark.parametrize(("height", "count", "lifted"), [
+    *((height, count, False) for height in (20, 26) for count in (1, 3, 5, 8)),
+    (26, 12, True),   # a slider lifts the credit block one row (narrow map): the statuses stop above it too
+])
+def test_status_lines_stop_above_the_attribution(height, count, lifted):
     tab = _tab("weather")
-    _, reference = _draw(tab, height, panel=True)  # same map, no statuses
+    width = 100 if lifted else SCREEN_WIDTH
+    layout = {"width": width, "slider": _radar()} if lifted else {"panel": True}
+    _, reference = _draw(tab, height, **layout)  # same map, no statuses
     credit_row, _ = reference.find(TABS[tab].attribution)
     osm_row, _ = reference.find(OSM_CREDIT)
     assert credit_row == osm_row - 1
 
-    statuses = {f"step-{index}": f"LOADING STEP {index}" for index in range(count)}
-    app, screen = _draw(tab, height, panel=True, statuses=statuses)
+    # The final "." keeps "LOADING STEP 1" from being found inside "LOADING STEP 10".
+    statuses = {f"step-{index}": f"LOADING STEP {index}." for index in range(count)}
+    app, screen = _draw(tab, height, statuses=statuses, **layout)
 
     # The credit lines are exactly as drawn without any status line over them.
     assert screen.row(credit_row) == reference.row(credit_row)
     assert screen.row(osm_row) == reference.row(osm_row)
 
-    top, _ = _map_top_left(app, height)
+    top, _ = _map_top_left(app, height, width)
     first_status_row = top + STATUS_OFFSET[1]
     room = credit_row - first_status_row
     visible = [
         index for index in range(count)
-        if screen.find(f"LOADING STEP {index}") is not None
+        if screen.find(f"LOADING STEP {index}.") is not None
     ]
+    assert visible, "the test needs status lines on the map"
     for index in visible:
-        assert screen.find(f"LOADING STEP {index}")[0] < credit_row
+        assert screen.find(f"LOADING STEP {index}.")[0] < credit_row
     hidden = count - len(visible)
     if count <= room:
         assert hidden == 0
@@ -292,13 +298,14 @@ def test_status_lines_start_below_the_open_place_search_box():
 
 # ---- status lines against city labels ------------------------------------------
 
-@pytest.mark.parametrize(("column_offset", "row_offset", "shown"), [
-    (-3, 0, False),   # starts under the end of the status text: left out whole
-    (0, 0, False),    # starts right against it (would read "...[X]Limeira"): left out
-    (1, 0, True),     # one blank cell after it: untouched
-    (-3, 1, True),    # the row below: untouched
+@pytest.mark.parametrize(("anchor", "column_offset", "row_offset", "shown"), [
+    ("end", -3, 0, False),   # starts under the end of the status text: left out whole
+    ("end", 0, 0, False),    # starts right against it (would read "...[X]Limeira"): left out
+    ("end", 1, 0, True),     # one blank cell after it: untouched
+    ("end", -3, 1, True),    # the row below: untouched
+    ("start", -1, 0, False),  # starts one cell left of the status text and runs into it: left out whole
 ])
-def test_city_label_meeting_a_status_line_is_left_out_whole(column_offset, row_offset, shown):
+def test_city_label_meeting_a_status_line_is_left_out_whole(anchor, column_offset, row_offset, shown):
     tab = _tab("weather")
     height = 24
     status = "WEATHER UNAVAILABLE"
@@ -310,7 +317,8 @@ def test_city_label_meeting_a_status_line_is_left_out_whole(column_offset, row_o
         end_col += 4
     box_top, box_left = _map_top_left(probe_app, height)
     area_row, area_col = box_top + 1, box_left + 2
-    marker = Marker(x=end_col + column_offset - area_col, y=status_row + row_offset - area_row,
+    start = end_col if anchor == "end" else status_col
+    marker = Marker(x=start + column_offset - area_col, y=status_row + row_offset - area_row,
                     color="#ffffff", label="Limeira")
     _, screen = _draw(tab, height, markers=[marker], statuses={"weather": status})
     assert status in screen.text()
@@ -318,21 +326,6 @@ def test_city_label_meeting_a_status_line_is_left_out_whole(column_offset, row_o
         assert "Limeira" in screen.text()
     else:
         assert "eira" not in screen.text(), "a fragment of the label leaked out"
-
-
-def test_city_label_running_into_a_status_line_from_the_left_is_left_out_whole():
-    tab = _tab("weather")
-    height = 24
-    status = "WEATHER UNAVAILABLE"
-    # The label starts one cell left of the status text and runs into it.
-    probe_app, probe = _draw(tab, height, statuses={"weather": status})
-    status_row, status_col = probe.find(status)
-    box_top, box_left = _map_top_left(probe_app, height)
-    area_row, area_col = box_top + 1, box_left + 2
-    marker = Marker(x=status_col - 1 - area_col, y=status_row - area_row, color="#ffffff", label="Limeira")
-    _, screen = _draw(tab, height, markers=[marker], statuses={"weather": status})
-    assert status in screen.text()
-    assert "Limeira" not in screen.text() and "eira" not in screen.text()
 
 
 # ---- city labels against the credits and the footer row (slider, scale) ------------
@@ -360,19 +353,20 @@ def test_city_label_meeting_the_credits_is_left_out_whole(column_offset, shown):
         assert "Preto" not in screen.text(), "a fragment of the label leaked out"
 
 
+@pytest.mark.parametrize("lifted", [False, True])   # True: a slider moved the credit up one row
 @pytest.mark.parametrize(("column_offset", "shown"), [
     (0, False),   # right after the OSM credit: left out
-    (2, True),    # with a blank cell between: kept (the footer row is free elsewhere)
+    (2, True),    # with a blank cell between: kept (the rest of the row is free)
 ])
-def test_city_label_on_the_footer_row_keeps_clear_of_the_osm_credit(column_offset, shown):
+def test_city_label_beside_the_osm_credit_keeps_clear_of_it(column_offset, shown, lifted):
     tab = _tab("weather")
-    height = 24
-    probe_app, probe = _draw(tab, height)
+    height, width, slider = (45, 100, _radar()) if lifted else (24, SCREEN_WIDTH, None)
+    probe_app, probe = _draw(tab, height, width=width, slider=slider)
     osm_row, osm_col = probe.find(OSM_CREDIT)
-    box_top, box_left = _map_top_left(probe_app, height)
+    box_top, box_left = _map_top_left(probe_app, height, width)
     marker = Marker(x=osm_col + len(OSM_CREDIT) + column_offset - box_left - 2, y=osm_row - box_top - 1,
                     color="#ffffff", label="Jundiai")
-    _, screen = _draw(tab, height, markers=[marker])
+    _, screen = _draw(tab, height, width=width, slider=slider, markers=[marker])
     assert ("Jundiai" in screen.text()) == shown
 
 
@@ -455,63 +449,26 @@ def test_the_osm_credit_stays_whole_beside_a_slider(width, panel, orientation, s
         assert label[0] == footer, "the slider keeps the footer row"
 
 
-@pytest.mark.parametrize("width", [120, 130])
-def test_the_credit_keeps_the_footer_row_when_the_slider_leaves_room(width):
+@pytest.mark.parametrize(("width", "lifted"), [
+    (120, False), (130, False),   # the slider leaves room: the credit keeps the footer row
+    (100, True),                  # no room: the credit block moves up one row, as a whole
+])
+def test_the_credit_keeps_the_footer_row_unless_the_slider_leaves_no_room(width, lifted):
     tab = _tab("weather")
     height = 45
     app, reference = _draw(tab, height, width=width)   # no slider: the old layout
+    footer = _footer_row(app, height, width)
     osm_row, osm_col = reference.find(OSM_CREDIT)
-    assert osm_row == _footer_row(app, height, width)
+    assert osm_row == footer
     _, screen = _draw(tab, height, width=width, slider=_radar())
-    assert screen.find(OSM_CREDIT) == (osm_row, osm_col)
-    assert screen.find("RAINVIEWER")[0] == osm_row   # the slider shares the row, as before
-
-
-def test_the_credit_block_moves_up_as_a_whole_when_the_footer_has_no_room():
-    tab = _tab("weather")
-    height = 45
-    app, screen = _draw(tab, height, width=100, slider=_radar())
-    footer = _footer_row(app, height, 100)
+    assert screen.find("RAINVIEWER")[0] == footer   # the slider keeps the footer row
+    if not lifted:
+        assert screen.find(OSM_CREDIT) == (osm_row, osm_col)
+        return
     osm_row, _ = screen.find(OSM_CREDIT)
     tab_credit, _ = screen.find(TABS[tab].attribution)
     assert osm_row == footer - 1
     assert tab_credit == osm_row - 1, "the tab's credit stays above the OSM credit"
-    assert screen.find("RAINVIEWER")[0] == footer
-
-
-def test_status_lines_stop_above_a_lifted_credit():
-    tab = _tab("weather")
-    height = 26
-    _, reference = _draw(tab, height, width=100, slider=_radar())  # same map, no statuses
-    credit_row, _ = reference.find(TABS[tab].attribution)
-    osm_row, _ = reference.find(OSM_CREDIT)
-    assert credit_row == osm_row - 1
-
-    statuses = {f"step-{index}": f"LOADING STEP {index}." for index in range(12)}
-    _, screen = _draw(tab, height, width=100, slider=_radar(), statuses=statuses)
-
-    assert screen.row(credit_row) == reference.row(credit_row)
-    assert screen.row(osm_row) == reference.row(osm_row)
-    visible = [index for index in range(12) if screen.find(f"LOADING STEP {index}.") is not None]
-    assert visible, "the test needs status lines on the map"
-    for index in visible:
-        assert screen.find(f"LOADING STEP {index}.")[0] < credit_row
-
-
-@pytest.mark.parametrize(("column_offset", "shown"), [
-    (0, False),   # right after the OSM credit, on the lifted row: left out
-    (2, True),    # with a blank cell between: kept
-])
-def test_city_label_on_the_lifted_credit_keeps_clear_of_it(column_offset, shown):
-    tab = _tab("weather")
-    height = 45
-    probe_app, probe = _draw(tab, height, width=100, slider=_radar())
-    osm_row, osm_col = probe.find(OSM_CREDIT)
-    box_top, box_left = _map_top_left(probe_app, height, 100)
-    marker = Marker(x=osm_col + len(OSM_CREDIT) + column_offset - box_left - 2, y=osm_row - box_top - 1,
-                    color="#ffffff", label="Jundiai")
-    _, screen = _draw(tab, height, width=100, slider=_radar(), markers=[marker])
-    assert ("Jundiai" in screen.text()) == shown
 
 
 def test_a_legend_line_stops_above_a_lifted_credit():
