@@ -12,6 +12,7 @@ from collections.abc import Callable, Collection
 from terrascope.core.config import CACHE_DIR, FETCH_NEW_DATA_FROM_API, USER_AGENT
 from terrascope.core.i18n import _
 from terrascope.core.ui import hex_to_rgb
+from terrascope.core.weather_types import WeatherFetchError  # noqa: F401 (re-exported)
 from terrascope.layers.weather.config import (
     CITY_CONFIG,
     FORECAST_DAYS_AHEAD,
@@ -30,9 +31,6 @@ from terrascope.layers.weather.config import (
 # ---------------------------------------------------------------------------
 # Open-Meteo weather API
 # ---------------------------------------------------------------------------
-
-class WeatherFetchError(Exception):
-    pass
 
 def describe_weather_code(code) -> str:
     try:
