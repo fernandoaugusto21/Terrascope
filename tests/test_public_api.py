@@ -65,7 +65,8 @@ def test_entry_points_are_matched_by_the_normalized_distribution_name(monkeypatc
 
 def test_in_language_switches_and_comes_back_to_english():
     with testing.in_language("pt_BR"):
-        assert api.language() == "pt_BR"
+        assert api.language() == "pt_BR" and api.format_number(12.5, 1) == "12,5"
+    assert api.format_number(12.5, 1) == "12.5"
     assert api.language() == "en"
 
 
