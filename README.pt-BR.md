@@ -274,7 +274,7 @@ Um pacote Python separado pode adicionar camadas ao mapa e abas à linha do topo
 sem alterar o Terrascope. Registre-as em dois grupos de entry points:
 
 - `terrascope.layers`: cada entrada aponta para uma subclasse de
-  `terrascope.core.layer.Layer`.
+  `terrascope.api.Layer`.
 - `terrascope.tabs`: cada entrada aponta para uma função que retorna uma lista
   de dicts no mesmo formato de `tabs.items` em `default.yaml` (`name`, `label`,
   `color` e, opcionalmente, `blurb`, `layers`, `attribution`, `view`, ...).
@@ -315,7 +315,7 @@ selecionam uma aba pelo número). Uma aba de plugin que desrespeita essas regras
 
 - `terrascope.weather_providers`: cada entrada aponta para uma função que
   retorna uma lista de instâncias de `WeatherProvider`
-  (`terrascope.layers.weather.providers`). Um provedor tem um `name` (mostrado
+  (`terrascope.api`). Um provedor tem um `name` (mostrado
   como FONTE na caixa de informações e depois da cidade no título da previsão)
   e uma `priority`, e implementa `covers(latitude, longitude)` e
   `fetch(latitude, longitude)`, que retorna um `WeatherReading` com as
@@ -328,12 +328,34 @@ selecionam uma aba pelo número). Uma aba de plugin que desrespeita essas regras
   métodos rodam em uma thread de segundo plano. Um entry point com defeito é
   ignorado com um aviso.
 
+### A API dos plugins
+
+Importe o que o plugin precisa de `terrascope.api` (Terrascope 1.1 em diante):
+`Layer`, `LayerRender`, `Marker`, `SidebarLine`, `SliderSpec`, `PanelBox`,
+`InfoImage`, `CLICK_RADIUS`, `View`, `BRAILLE_BIT_WEIGHTS`, `WRAP_SHIFTS`,
+`load_places` e `MapDataError`, os tipos do clima `WeatherProvider`,
+`WeatherReading` e `WeatherFetchError`, as configurações (`CFG`, `get_path`,
+`cache_dir()`, `fetching_enabled()`, `user_agent()`), o idioma
+(`language()`, `translation(domain, locale_dir)`), e `parse_rgba` e
+`concise_error_message`. Esses nomes continuam valendo enquanto o primeiro número
+de `api.API_VERSION` não mudar; todo o resto em `terrascope.*` é interno e pode
+mudar em qualquer versão. Importar `terrascope.api` não carrega a interface, então
+uma função de aba pode importá-lo enquanto o core carrega as abas dos plugins.
+Declare a dependência `terrascope>=1.1`.
+
+`terrascope.testing` reúne as verificações que os testes de todo plugin precisam:
+`isolate(prefix)` (config e cache numa pasta temporária, apagada na saída; chame
+primeiro no `tests/conftest.py`), `compile_catalogues`, `core_settings(...)` e
+`in_language(...)` (configurações e idioma trocados num bloco `with`),
+`layer_order()`, e as verificações de entry points, teclas, abas, legendas e
+catálogos (`check_*`).
+
 ```toml
 # pyproject.toml of the plugin package
 [project]
 name = "terrascope-demo"
 version = "0.1.0"
-dependencies = ["terrascope"]
+dependencies = ["terrascope>=1.1"]
 
 [project.entry-points."terrascope.layers"]
 demo = "terrascope_demo.layers:DemoLayer"
@@ -344,7 +366,7 @@ demo = "terrascope_demo.tabs:demo_tabs"
 
 ```python
 # terrascope_demo/layers.py
-from terrascope.core.layer import Layer, LayerRender, Marker
+from terrascope.api import Layer, LayerRender, Marker
 
 
 class DemoLayer(Layer):

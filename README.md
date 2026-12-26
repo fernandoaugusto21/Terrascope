@@ -275,7 +275,7 @@ A separate Python package can add map layers and top-row tabs without
 changing Terrascope. Register them under two entry point groups:
 
 - `terrascope.layers`: each entry points to a subclass of
-  `terrascope.core.layer.Layer`.
+  `terrascope.api.Layer`.
 - `terrascope.tabs`: each entry points to a function that returns a list of
   dicts in the same shape as `tabs.items` in `default.yaml` (`name`, `label`,
   `color`, and optionally `blurb`, `layers`, `attribution`, `view`, ...).
@@ -313,7 +313,7 @@ are an error. A tab name is compared without case, and it cannot be only digits
 with a warning, and the app starts without it.
 
 - `terrascope.weather_providers`: each entry points to a function that returns
-  a list of `WeatherProvider` instances (`terrascope.layers.weather.providers`).
+  a list of `WeatherProvider` instances (`terrascope.api`).
   A provider has a `name` (shown as SOURCE in the info box and after the city in
   the forecast title) and a `priority`, and implements `covers(latitude,
   longitude)` and `fetch(latitude, longitude)`, which returns a
@@ -325,12 +325,34 @@ with a warning, and the app starts without it.
   Open-Meteo still gives the conditions now. Both methods run in a background
   thread. A broken entry point is skipped with a warning.
 
+### The plugin API
+
+Import what the plugin needs from `terrascope.api` (Terrascope 1.1 and later):
+`Layer`, `LayerRender`, `Marker`, `SidebarLine`, `SliderSpec`, `PanelBox`,
+`InfoImage`, `CLICK_RADIUS`, `View`, `BRAILLE_BIT_WEIGHTS`, `WRAP_SHIFTS`,
+`load_places` and `MapDataError`, the weather types `WeatherProvider`,
+`WeatherReading` and `WeatherFetchError`, the settings (`CFG`, `get_path`,
+`cache_dir()`, `fetching_enabled()`, `user_agent()`), the language
+(`language()`, `translation(domain, locale_dir)`), and `parse_rgba` and
+`concise_error_message`. These names keep working while `api.API_VERSION`
+keeps its first number; everything else under `terrascope.*` is internal and may
+change in any release. Importing `terrascope.api` does not load the interface, so
+a tab function may import it while the core loads the plugin tabs. Depend on
+`terrascope>=1.1`.
+
+`terrascope.testing` holds the checks every plugin's tests need: `isolate(prefix)`
+(config and cache in a temporary folder, removed at exit; call it first in
+`tests/conftest.py`), `compile_catalogues`, `core_settings(...)` and
+`in_language(...)` (settings and language changed for one `with` block),
+`layer_order()`, and the checks of entry points, toggle keys, tabs, legends and
+catalogues (`check_*`).
+
 ```toml
 # pyproject.toml of the plugin package
 [project]
 name = "terrascope-demo"
 version = "0.1.0"
-dependencies = ["terrascope"]
+dependencies = ["terrascope>=1.1"]
 
 [project.entry-points."terrascope.layers"]
 demo = "terrascope_demo.layers:DemoLayer"
@@ -341,7 +363,7 @@ demo = "terrascope_demo.tabs:demo_tabs"
 
 ```python
 # terrascope_demo/layers.py
-from terrascope.core.layer import Layer, LayerRender, Marker
+from terrascope.api import Layer, LayerRender, Marker
 
 
 class DemoLayer(Layer):
