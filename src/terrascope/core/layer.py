@@ -179,6 +179,11 @@ class Layer:
     # The layer draws and refreshes while is_on(): enabled and shown.
     switch_action = ""
 
+    # The data source(s) the tab's credit line names while the tab lists the
+    # layer: one text or a tuple ("IBGE", or ("RainViewer", "Open-Meteo")). A tab
+    # without its own `attribution` gets its line from these (tabs.tab_attribution).
+    credit: str | tuple[str, ...] = ""
+
     def __init__(self) -> None:
         self.shown = True
         self.drawn = False
