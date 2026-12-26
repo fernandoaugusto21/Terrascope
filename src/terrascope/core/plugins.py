@@ -123,6 +123,31 @@ def load_layer_classes() -> list[tuple[type, str]]:
         loaded.append((layer_class, origin))
     return loaded
 
+def order_layer_classes(accepted: list[tuple[type, str]]) -> list[tuple[type, str]]:
+    """The plugin layers (in entry point name order) in draw order: each layer
+    after the layers its `draw_after` names, otherwise in the order given. A name
+    no installed layer has is ignored; a cycle is logged and the layers in it keep
+    the order given."""
+    names = [layer_class.name for layer_class, _ in accepted]
+    present = set(names)
+    after: list[set[int]] = []
+    for layer_class, origin in accepted:
+        wanted = getattr(layer_class, "draw_after", ()) or ()
+        if isinstance(wanted, str):
+            wanted = (wanted,)
+        after.append({names.index(name) for name in wanted if name in present and name != layer_class.name})
+    placed: list[int] = []
+    done: set[int] = set()
+    while len(placed) < len(accepted):
+        ready = next((i for i in range(len(accepted)) if i not in done and after[i] <= done), None)
+        if ready is None:  # a cycle: take the first one left, in the order given
+            ready = next(i for i in range(len(accepted)) if i not in done)
+            warn("layer plugin %s: draw_after %s makes a cycle; keeping the entry point order",
+                 names[ready], sorted(names[j] for j in after[ready] - done))
+        placed.append(ready)
+        done.add(ready)
+    return [accepted[i] for i in placed]
+
 def _layer_key_settings(node: Any) -> list:
     """The toggle_key and look_key settings anywhere under `node` (a section of
     default.yaml), for example the airports, cities and earthquakes keys."""

@@ -423,7 +423,10 @@ earthquakes, `l` day/night look). Two built-in layers with one key still stop th
 with an error. Pick a letter that none of these uses, and check the list with
 `terrascope --list-keys` and `--list-layers`.
 Plugin layers are drawn on top of the built-in ones, sorted by entry point name
-(first = underneath), whichever installed package registers each one.
+(first = underneath), whichever installed package registers each one. A layer
+that must be drawn over others names them in `draw_after` (a tuple of layer
+names, `draw_after = ("demo",)`), so its name no longer decides its place; a name
+that is not installed is ignored, and a cycle is logged and keeps the name order.
 
 ## Screenshots
 

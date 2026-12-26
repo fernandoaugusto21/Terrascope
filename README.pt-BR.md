@@ -427,8 +427,12 @@ de `app.keys` em `default.yaml` (por exemplo `q`, `h`, `o`, `w`, `a`, `s`,
 sismos, `l` aparência do dia/noite). Duas camadas embutidas com a mesma tecla
 continuam interrompendo o app com um erro. Escolha uma letra que nenhuma delas
 use e confira a lista com `terrascope --list-keys` e `--list-layers`.
-As camadas de plugin são desenhadas por cima das embutidas, na ordem em que os
-seus entry points são encontrados.
+As camadas de plugin são desenhadas por cima das embutidas, pelo nome do entry
+point (a primeira fica embaixo), qualquer que seja o pacote que registra cada uma.
+Uma camada que precisa ficar por cima de outras as nomeia em `draw_after` (uma
+tupla de nomes de camada, `draw_after = ("demo",)`), e então o nome não decide
+mais a posição; um nome que não está instalado é ignorado, e um ciclo é registrado
+no log e mantém a ordem dos nomes.
 
 ## Capturas de tela
 
