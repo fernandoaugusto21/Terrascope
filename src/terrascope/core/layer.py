@@ -15,7 +15,8 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from PIL import Image
-from terrascope.core.config import CFG, FETCH_NEW_DATA_FROM_API
+from terrascope.core import config
+from terrascope.core.config import CFG
 from terrascope.core.i18n import _
 
 # Shared layer settings (hardcoded; edit here).
@@ -218,7 +219,7 @@ class Layer:
         if (
             self.is_on()
             and not getattr(self, "_ordered_startup", False)
-            and FETCH_NEW_DATA_FROM_API
+            and config.FETCH_NEW_DATA_FROM_API  # read now: --offline and the tests change it
             and time.monotonic() >= self._retry_at
             and self.is_due()
         ):

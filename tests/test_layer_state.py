@@ -54,9 +54,9 @@ def test_drawn_says_whether_the_last_render_drew_anything():
 
 
 def test_a_layer_switched_off_by_the_user_does_not_refresh(monkeypatch):
-    from terrascope.core import layer as layer_module
+    from terrascope import testing
 
-    monkeypatch.setattr(layer_module, "FETCH_NEW_DATA_FROM_API", True)
+    testing.patch_core(monkeypatch, fetching=True)
     started = []
     layer = _Switched()
     monkeypatch.setattr(layer, "is_due", lambda: True)
