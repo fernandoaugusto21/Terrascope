@@ -18,6 +18,7 @@ from .shared import (
     PLACE_SEARCH_TITLE,
     STATUS_OFFSET,
     TABS,
+    tab_attribution,
     TIMEZONE_KEY,
     TERMINAL_TOO_SMALL_TEXT,
     attribution_top_row,
@@ -181,7 +182,7 @@ class RenderingMixin:
         ]
         # The status lines stop above the credits drawn at the map's bottom-left.
         status_room = attribution_top_row(
-            map_top, map_height, TABS[self.active_tab].attribution, getattr(self, "_frame_credits", ()),
+            map_top, map_height, self._tab_attribution(), getattr(self, "_frame_credits", ()),
             credit_lift,
         ) - first_status_row
         for index, message in enumerate(_fit_statuses(unique_statuses, status_room)):
@@ -225,6 +226,10 @@ class RenderingMixin:
                 row, map_left + offset_x, shown, curses.A_BOLD if is_error else DIM_ATTR, status_hits=hits,
             ))
         return planned
+
+    def _tab_attribution(self) -> str:
+        """The active tab's credit line (its own, or derived from its layers' credit)."""
+        return tab_attribution(TABS[self.active_tab], getattr(self.world, "layers", ()))
 
     def _layer_credits(self) -> list[str]:
         """The credit lines of the layers that are on (see Layer.credits). A
@@ -319,7 +324,7 @@ class RenderingMixin:
             legend_button=True,
             legend_visible=self.legend_visible,
             slider=slider,
-            attribution=TABS[self.active_tab].attribution,
+            attribution=self._tab_attribution(),
             credits=self._frame_credits,
             keep_clear=status_cells,
             legend=[

@@ -203,6 +203,8 @@ def check_tab(tab: dict, credited: Iterable[type] = ()) -> None:
     if "zoom_max" in tab:
         assert tab["zoom_max"] <= config.TAB_ZOOM_MAX_LIMIT
     attribution = tab.get("attribution", "")
+    if not attribution:
+        return  # the core derives the line from the layers' credit
     for layer in credited:
         credit = getattr(layer, "credit", "")
         assert credit and credit in attribution, f"tab {tab['name']}: attribution lacks {credit!r}"

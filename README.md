@@ -312,6 +312,12 @@ are an error. A tab name is compared without case, and it cannot be only digits
 (digits select a tab by number). A plugin tab that breaks these rules is skipped
 with a warning, and the app starts without it.
 
+A tab without `attribution` gets its credit line from its layers: each layer
+names its data source in `credit` (a text, or a tuple of texts such as
+`("RainViewer", "Open-Meteo")`), and the line lists them in the order of the
+tab's `layers`, each once. OpenStreetMap goes to the fixed © OpenStreetMap
+contributors line. A tab that sets `attribution` keeps its own text.
+
 - `terrascope.weather_providers`: each entry points to a function that returns
   a list of `WeatherProvider` instances (`terrascope.api`).
   A provider has a `name` (shown as SOURCE in the info box and after the city in

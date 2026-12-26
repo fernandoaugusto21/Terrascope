@@ -313,6 +313,12 @@ diferenciar maiúsculas e minúsculas e não pode conter só dígitos (os dígit
 selecionam uma aba pelo número). Uma aba de plugin que desrespeita essas regras
 é ignorada com um aviso, e o app inicia sem ela.
 
+Uma aba sem `attribution` recebe a linha de créditos das suas camadas: cada
+camada nomeia a sua fonte de dados em `credit` (um texto, ou uma tupla de textos
+como `("RainViewer", "Open-Meteo")`), e a linha as lista na ordem de `layers` da
+aba, cada uma uma vez. O OpenStreetMap vai para a linha fixa © OpenStreetMap
+contributors. Uma aba que define `attribution` mantém o próprio texto.
+
 - `terrascope.weather_providers`: cada entrada aponta para uma função que
   retorna uma lista de instâncias de `WeatherProvider`
   (`terrascope.api`). Um provedor tem um `name` (mostrado
