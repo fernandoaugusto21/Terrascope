@@ -98,6 +98,27 @@ def test_plugin_layers_are_drawn_in_entry_point_name_order_across_packages(entry
         assert names[-3:] == ["a_outlines", "b_rain", "c_radar"]
 
 
+def test_draw_after_puts_a_layer_on_top_of_the_ones_it_names(entry_points, fake_entry_point):
+    """The order no longer depends on the name: "a_radar" asks to be drawn over the rain."""
+    rain = type("RainDemo", (DemoLayer,), {"name": "b_rain", "toggle_key": "j"})
+    radar = type("RadarDemo", (DemoLayer,), {"name": "a_radar", "toggle_key": "v",
+                                            "draw_after": ("b_rain", "not_installed")})
+    outlines = type("OutlineDemo", (DemoLayer,), {"name": "c_outlines", "toggle_key": "m"})
+    entry_points[plugins.LAYER_GROUP] = [fake_entry_point(cls.name, cls) for cls in (outlines, rain, radar)]
+    names = [layer.name for layer in registry.build_layers()]
+    assert names[-3:] == ["b_rain", "a_radar", "c_outlines"]
+
+
+def test_a_draw_after_cycle_keeps_the_name_order_and_says_so(entry_points, fake_entry_point, caplog):
+    first = type("First", (DemoLayer,), {"name": "a_first", "toggle_key": "j", "draw_after": ("b_second",)})
+    second = type("Second", (DemoLayer,), {"name": "b_second", "toggle_key": "v", "draw_after": "a_first"})
+    entry_points[plugins.LAYER_GROUP] = [fake_entry_point(cls.name, cls) for cls in (second, first)]
+    with caplog.at_level("WARNING", logger="terrascope.plugins"):
+        names = [layer.name for layer in registry.build_layers()]
+    assert names[-2:] == ["a_first", "b_second"]
+    assert "makes a cycle" in caplog.text
+
+
 def test_broken_entry_point_is_skipped(entry_points, fake_entry_point, caplog):
     entry_points[plugins.LAYER_GROUP] = [
         fake_entry_point("broken-import", ImportError("missing module")),

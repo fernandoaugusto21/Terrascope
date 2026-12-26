@@ -50,7 +50,7 @@ def plugin_layer_classes() -> list[tuple[type[Layer], str]]:
             continue
         taken.add(layer_class.name)
         accepted.append((layer_class, origin))
-    return accepted
+    return plugins.order_layer_classes(accepted)
 
 def check_toggle_keys(layers: list[Layer]) -> None:
     """Two built-in layers with one toggle key are a programming error: stop."""

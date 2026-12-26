@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `Layer.draw_after`: a plugin layer names the plugin layers it is drawn on top of, so the draw order no longer depends on the entry point name (a layer can be renamed without moving). Layers without it keep the name order; an unknown name is ignored, and a cycle is logged and keeps the name order.
 - Add the plugin API, `terrascope.api` (`API_VERSION = (1, 0)`): the names a plugin package may import from the core, with the promise that they keep working while the first number of `API_VERSION` stays the same; everything else under `terrascope.*` is internal. Importing it does not load the interface (a tab function may import it while the plugin tabs load, #46). The version goes to 1.1.0, so plugins can depend on `terrascope>=1.1`.
 - Add `terrascope.testing`, the checks every plugin's tests repeated: `isolate()` (config and cache in a temporary folder, removed at exit with the log closed first), `compile_catalogues()`, `core_settings()` and `in_language()` for one `with` block, `layer_order()`, and the checks of entry points, toggle keys, tabs, legends and catalogues.
 - Move `WeatherReading`, `WeatherProvider` and `WeatherFetchError` to `terrascope.core.weather_types`, which does not load the interface; `terrascope.layers.weather.providers` and `.city_weather` still export them.

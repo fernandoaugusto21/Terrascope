@@ -140,6 +140,10 @@ class Layer:
     toggle_key = ""
     info_title = DEFAULT_INFO_TITLE
     enabled = True
+    # Names of plugin layers this one is drawn on top of (plugins only: the
+    # built-in layers are always underneath). Without it, plugin layers are drawn
+    # in entry point name order; with it, a layer can be renamed without moving.
+    draw_after: tuple[str, ...] = ()
     # Set True on a layer whose render_with_land() takes a third argument: the
     # country-outline image (border pixels), so it can tell borders from land.
     wants_country_image = False
