@@ -280,3 +280,76 @@ def test_the_interface_pair_reserve_is_a_quarter_at_most():
     assert ColorManager._reserved_for(256) == ColorManager.RESERVED_UI_PAIRS
     assert ColorManager._reserved_for(17) == 4
     assert ColorManager._reserved_for(2) == 0
+
+
+# ---- a legend swatch and the map cells of its colour (TerrascopeRmsp#26) ------
+
+def _exact_curses(monkeypatch, fake, colours):
+    """A terminal that lets the app redefine `colours` palette slots."""
+    monkeypatch.setattr(curses, "init_color", lambda *args: None, raising=False)
+    monkeypatch.setattr(curses, "COLORS", colours, raising=False)
+
+
+def _swatch_and_cells(manager, fake, colour, background="#000000"):
+    with manager.map_cells():
+        cells = manager.get_pair(colour, background)
+    swatch = manager.get_pair(colour, background)
+    return _pair_slots(fake, cells), _pair_slots(fake, swatch)
+
+
+@pytest.mark.parametrize("colour", ["#ff3b30", "#ffd60a", "#ff9500"])
+def test_a_swatch_gets_the_slot_of_the_map_cells_of_its_colour(fake_curses, monkeypatch, colour):
+    _exact_curses(monkeypatch, fake_curses, 768)
+    manager = _manager()
+    manager.supports_exact_color = True
+    cells, swatch = _swatch_and_cells(manager, fake_curses, colour)
+    assert cells == swatch and cells[0] >= ColorManager.FIRST_FREE_SLOT
+
+
+def test_a_swatch_keeps_the_slot_of_its_colour_after_the_palette_slots_run_out(fake_curses, monkeypatch):
+    _exact_curses(monkeypatch, fake_curses, 40)          # 24 redefinable slots
+    manager = _manager()
+    manager.supports_exact_color = True
+    manager._pair_limit = 1000                           # only the slots run out, not the pairs
+    red = manager._slot_for_hex("#ff3b30")
+    with manager.map_cells():
+        _fill_pairs(manager, 100)                        # far more colours than slots
+    assert manager._next_color_slot == 40, "the redefinable slots are used up"
+    cells, swatch = _swatch_and_cells(manager, fake_curses, "#ff3b30")
+    assert cells[0] == swatch[0] == red, "the colour keeps the slot it was given first"
+
+
+def test_a_colour_first_asked_after_the_slots_run_out_avoids_the_redefined_ones(fake_curses, monkeypatch):
+    _exact_curses(monkeypatch, fake_curses, 256)         # slots 16..255 all get redefined
+    manager = _manager()
+    manager.supports_exact_color = True
+    manager._pair_limit = 1000                           # only the slots run out, not the pairs
+    with manager.map_cells():
+        _fill_pairs(manager, 400)
+    assert manager._redefined == set(range(16, 256))
+    cells, swatch = _swatch_and_cells(manager, fake_curses, "#ff3b30")
+    assert cells == swatch
+    assert cells[0] < 16, "a redefined slot shows another colour: only the 16 basic ones are left"
+    red, green, _blue = colors.xterm_256_index_to_rgb(cells[0])
+    assert red > 150 and green < 100, "still a red"
+
+
+def test_a_swatch_after_the_pairs_run_out_has_the_slots_of_its_colour(fake_curses, monkeypatch):
+    _exact_curses(monkeypatch, fake_curses, 768)
+    manager = _manager()
+    manager.supports_exact_color = True
+    manager._pair_limit = 40
+    manager._reserved_pairs = 8
+    with manager.map_cells():
+        _fill_pairs(manager, 200)
+        manager.get_pair("#ff3b30", "#000000")           # the map's cells: a closest pair
+    swatch = manager.get_pair("#ff3b30", "#000000")
+    assert _pair_slots(fake_curses, swatch) == (
+        manager._slot_for_hex("#ff3b30"), manager._slot_for_hex("#000000"))
+
+
+def test_the_terminal_is_named_from_its_environment():
+    assert colors.terminal_name({}) == "unknown"
+    assert colors.terminal_name({"WT_SESSION": "x"}) == "Windows Terminal"
+    named = colors.terminal_name({"TERM_PROGRAM": "vscode", "TERM_PROGRAM_VERSION": "1.107", "TERM": "xterm-256color"})
+    assert named == "vscode 1.107, TERM=xterm-256color"

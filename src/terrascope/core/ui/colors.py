@@ -103,6 +103,24 @@ COLOR_DEBUG_ENV = "TERRASCOPE_COLOR_DEBUG"
 # Substitutions reported per pair cycle (between resets) and for the palette slots.
 COLOR_DEBUG_MAX_LINES = 20
 
+def terminal_name(environ=os.environ) -> str:
+    """The terminal the app runs in, as far as its environment tells, for the
+    colour debug lines (TerrascopeRmsp#26: a wrong colour may depend on it):
+    Windows Terminal sets WT_SESSION, VS Code and VSCodium set TERM_PROGRAM=vscode;
+    TERM_PROGRAM and TERM name the others. "unknown" when nothing does (the
+    classic Windows console)."""
+    parts = []
+    if environ.get("WT_SESSION"):
+        parts.append("Windows Terminal")
+    program = environ.get("TERM_PROGRAM", "")
+    if program:
+        version = environ.get("TERM_PROGRAM_VERSION", "")
+        parts.append(f"{program} {version}".strip())
+    term = environ.get("TERM", "")
+    if term:
+        parts.append(f"TERM={term}")
+    return ", ".join(parts) or "unknown"
+
 def color_debug_enabled(environ=os.environ) -> bool:
     return environ.get(COLOR_DEBUG_ENV, "").strip() not in {"", "0"}
 
@@ -178,10 +196,10 @@ class ColorManager:
         self._reserved_pairs = self._reserved_for(self._pair_limit)
         self._debug(
             "setup: COLORS=%d COLOR_PAIRS=%d A_COLOR ids=%d max_color_pairs=%s pair limit=%d "
-            "can_change_color=%s exact colour=%s reserved for the interface=%d",
+            "can_change_color=%s exact colour=%s reserved for the interface=%d terminal=%s",
             curses.COLORS, curses.COLOR_PAIRS, pair_id_limit(curses.A_COLOR), configured,
             self._pair_limit, curses.can_change_color(), self.supports_exact_color,
-            self._reserved_pairs,
+            self._reserved_pairs, terminal_name(),
         )
 
     @classmethod
