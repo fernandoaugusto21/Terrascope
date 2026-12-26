@@ -55,6 +55,12 @@ def cache_dir():
     return config.CACHE_DIR
 
 
+def config_dir():
+    """The user's Terrascope config folder (where default.yaml is); plugins keep
+    their own settings files under a sub-folder of it."""
+    return config.USER_CONFIG_DIR
+
+
 def fetching_enabled() -> bool:
     """False when the app was started with fetching turned off (tests, --offline)."""
     return bool(config.FETCH_NEW_DATA_FROM_API)
@@ -97,6 +103,7 @@ __all__ = [
     "WeatherReading",
     "cache_dir",
     "concise_error_message",
+    "config_dir",
     "fetching_enabled",
     "get_path",
     "language",
