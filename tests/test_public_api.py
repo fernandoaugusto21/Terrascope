@@ -49,6 +49,20 @@ def test_patch_core_changes_the_settings_until_the_test_ends(tmp_path):
     assert api.get_path("map.transparent_blend_color") == blend and "kit_demo" not in config.CFG["map"]
 
 
+def test_entry_points_are_matched_by_the_normalized_distribution_name(monkeypatch):
+    import importlib.metadata
+
+    class Dist:
+        metadata = {"Name": "Terrascope_Demo"}
+
+    class EntryPoint:
+        name, dist = "demo", Dist()
+
+    monkeypatch.setattr(importlib.metadata, "entry_points", lambda group=None, **_: [EntryPoint()])
+    assert [e.name for e in testing._entry_points("terrascope.layers", "terrascope-demo")] == ["demo"]
+    assert testing._entry_points("terrascope.layers", "terrascope-other") == []
+
+
 def test_in_language_switches_and_comes_back_to_english():
     with testing.in_language("pt_BR"):
         assert api.language() == "pt_BR"

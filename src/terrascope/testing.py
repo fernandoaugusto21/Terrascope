@@ -21,6 +21,7 @@ import contextlib
 import importlib.metadata
 import logging
 import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -178,10 +179,16 @@ def check_translation_switches(text, english: str, translated_prefix: str, langu
     assert text(english) == english
 
 
+def _normalized(name: str) -> str:
+    """A distribution name as PEP 503 compares them: "terrascope_br_core" is "terrascope-br-core"."""
+    return re.sub(r"[-_.]+", "-", str(name)).lower()
+
+
 def _entry_points(group: str, distribution: str) -> list:
+    wanted = _normalized(distribution)
     return [
         entry_point for entry_point in importlib.metadata.entry_points(group=group)
-        if entry_point.dist is not None and entry_point.dist.metadata["Name"] == distribution
+        if entry_point.dist is not None and _normalized(entry_point.dist.metadata["Name"]) == wanted
     ]
 
 
