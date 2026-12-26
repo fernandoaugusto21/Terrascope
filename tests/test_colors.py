@@ -169,6 +169,26 @@ def _fill_pairs(manager, count):
         manager.get_pair("#{:02x}{:02x}{:02x}".format(*rgb), "#000000")
 
 
+def test_a_closest_pair_keeps_the_asked_background(fake_curses):
+    """#62, seen live: "asked #ffda17|#500d10, got #ffda17|#000000" left black holes in
+    the rain. A pair with the asked background and a near foreground wins now."""
+    manager = _manager()
+    manager._pair_limit = 3                              # two pairs, then closest ones
+    black = manager.get_pair("#ffda17", "#000000")       # the exact foreground on black
+    tinted = manager.get_pair("#c9a000", "#500d10")      # a near foreground on the tint
+    assert black != tinted
+    assert manager.get_pair("#ffda17", "#500d10") == tinted
+    assert manager.exhausted
+
+
+def test_a_closest_pair_still_prefers_the_exact_pair_when_the_background_differs_little(fake_curses):
+    manager = _manager()
+    manager._pair_limit = 3
+    near = manager.get_pair("#ffffff", "#101010")
+    manager.get_pair("#000000", "#111111")
+    assert manager.get_pair("#ffffff", "#111111") == near   # a white glyph stays white
+
+
 def test_exhausted_pairs_write_nothing_without_the_debug_switch(fake_curses, capsys):
     manager = _manager()
     manager._pair_limit = 4
