@@ -21,6 +21,7 @@ import contextlib
 import importlib.metadata
 import logging
 import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -111,6 +112,27 @@ def core_settings(*, cache_dir: Path | None = None, fetching: bool | None = None
             setattr(config, attribute, value)
 
 
+def patch_core(monkeypatch, *, cache_dir: Path | None = None, fetching: bool | None = None,
+               config_dir: Path | None = None, values: dict[str, Any] | None = None) -> None:
+    """core_settings() for a pytest test: the same settings, changed through pytest's
+    `monkeypatch`, so they are put back when the test ends. It can be called at any
+    point of a test or fixture, more than once."""
+    from terrascope.core import config
+
+    if cache_dir is not None:
+        monkeypatch.setattr(config, "CACHE_DIR", Path(cache_dir))
+    if fetching is not None:
+        monkeypatch.setattr(config, "FETCH_NEW_DATA_FROM_API", bool(fetching))
+    if config_dir is not None:
+        monkeypatch.setattr(config, "USER_CONFIG_DIR", Path(config_dir))
+    for path, value in (values or {}).items():
+        *parents, last = path.split(".")
+        node = config.CFG
+        for part in parents:
+            node = node[part]
+        monkeypatch.setitem(node, last, value)
+
+
 @contextlib.contextmanager
 def in_language(language: str) -> Iterator[None]:
     """Run the body of a `with` in `language` ("pt_BR"), then go back to English."""
@@ -157,10 +179,16 @@ def check_translation_switches(text, english: str, translated_prefix: str, langu
     assert text(english) == english
 
 
+def _normalized(name: str) -> str:
+    """A distribution name as PEP 503 compares them: "terrascope_br_core" is "terrascope-br-core"."""
+    return re.sub(r"[-_.]+", "-", str(name)).lower()
+
+
 def _entry_points(group: str, distribution: str) -> list:
+    wanted = _normalized(distribution)
     return [
         entry_point for entry_point in importlib.metadata.entry_points(group=group)
-        if entry_point.dist is not None and entry_point.dist.metadata["Name"] == distribution
+        if entry_point.dist is not None and _normalized(entry_point.dist.metadata["Name"]) == wanted
     ]
 
 
