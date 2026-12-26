@@ -76,6 +76,11 @@ def language() -> str:
     return i18n.language()
 
 
+def format_number(value: float, decimals: int = 0) -> str:
+    """A number in the active regional format ("12,5" in pt_BR, "12.5" in English)."""
+    return i18n.format_number(value, decimals)
+
+
 def translation(domain: str, locale_dir):
     """The gettext catalogue of a plugin's `domain` in `locale_dir` for the active
     language (a NullTranslations when there is none). Call it per message, or cache
@@ -105,6 +110,7 @@ __all__ = [
     "concise_error_message",
     "config_dir",
     "fetching_enabled",
+    "format_number",
     "get_path",
     "language",
     "load_places",

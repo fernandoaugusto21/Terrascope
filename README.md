@@ -339,7 +339,7 @@ Import what the plugin needs from `terrascope.api` (Terrascope 1.1 and later):
 `load_places` and `MapDataError`, the weather types `WeatherProvider`,
 `WeatherReading` and `WeatherFetchError`, the settings (`CFG`, `get_path`,
 `cache_dir()`, `config_dir()`, `fetching_enabled()`, `user_agent()`), the language
-(`language()`, `translation(domain, locale_dir)`), and `parse_rgba` and
+(`language()`, `translation(domain, locale_dir)`, `format_number()`), and `parse_rgba` and
 `concise_error_message`. These names keep working while `api.API_VERSION`
 keeps its first number; everything else under `terrascope.*` is internal and may
 change in any release. Importing `terrascope.api` does not load the interface, so
