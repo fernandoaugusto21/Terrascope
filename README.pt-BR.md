@@ -410,6 +410,16 @@ except ImportError:
     DIM_ATTR = curses.A_DIM
 ```
 
+Uma camada tem três estados. `enabled` diz que a aba ativa a lista (e que o
+`--disable-layer` não a nomeia); o app o ajusta a cada troca de aba, e a tecla da
+camada o inverte. Uma camada que define `switch_action` (um nome de ação como
+`"demo.toggle"`) tem um interruptor próprio, `shown`: a tecla dela e uma linha da
+legenda com essa `action` invertem o `shown` (`toggle_shown()`), e assim o usuário
+a esconde sem que ela saia da aba, e a escolha vale em todas as abas. `drawn` diz
+se o último `render()` desenhou algo na vista, para uma legenda que omite o que
+não está na tela. A camada desenha e atualiza enquanto `is_on()` (`enabled` e
+`shown`).
+
 Instale o pacote no mesmo ambiente do Terrascope (`pip install -e .`) e depois
 rode `terrascope --list-layers` e `terrascope --list-tabs`: a última coluna
 mostra `plugin:terrascope-demo` para as novas entradas. Desinstalar o pacote as
