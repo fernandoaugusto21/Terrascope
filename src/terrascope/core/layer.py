@@ -130,6 +130,11 @@ class SidebarLine:
     choice_index: int = 0
     action: str | None = None
 
+def switched_on(layer) -> bool:
+    """Whether a layer's own switch (Layer.shown) is on. A layer without one, or
+    not a Layer (an older plugin), counts as on."""
+    return bool(getattr(layer, "shown", True))
+
 def legend_shown(layer) -> bool:
     """Whether a layer's legend lines go into the map's legend this frame. A layer
     without legend_visible() (not a Layer, or an older plugin) is always shown."""

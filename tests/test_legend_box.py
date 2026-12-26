@@ -53,8 +53,8 @@ def _entries():
 
 def test_the_default_look_is_capitals_a_thin_line_and_a_black_box():
     legend = CFG["map"]["legend"]
-    assert (legend["title_style"], legend["entry_gap"], legend["background"], legend["padding"]) == (
-        "upper", "line", "#000000", 1)
+    assert (legend["title_style"], legend["entry_gap"], legend["background"], legend["padding"],
+            legend["frame"]) == ("upper", "line", "#000000", 1, True)
 
 
 def test_headings_are_in_capitals_and_the_lit_switch_is_not_bold(look):
@@ -91,7 +91,7 @@ def test_no_gap_rows_with_entry_gap_none(look):
 
 
 def test_the_box_is_one_rectangle_padded_on_every_side(look):
-    look(title_style="plain", entry_gap="line", background="#000000", padding=1)
+    look(title_style="plain", entry_gap="line", background="#000000", padding=1, frame=False)
     width = 120
     rows = legend_placements(_area(width), _entries())
     lefts = {col for _row, col, _width, _action, _segments in rows}
@@ -107,7 +107,7 @@ def test_the_box_is_one_rectangle_padded_on_every_side(look):
 
 
 def test_the_box_and_the_gaps_count_when_the_rows_run_out(look):
-    look(title_style="plain", entry_gap="line", background="#000000", padding=1)
+    look(title_style="plain", entry_gap="line", background="#000000", padding=1, frame=False)
     lines = [SidebarLine(text=f"LAYER {index}", bold=True) for index in range(20)]
     height = 16
     rows = legend_placements(_area(120, height), lines)
