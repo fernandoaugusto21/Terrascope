@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from terrascope.core.i18n import _
-from terrascope.core.layer import legend_shown
+from terrascope.core.layer import legend_shown, switched_on
 
 from .shared import (
     COLOR_RESET_MIN_SECONDS,
@@ -327,10 +327,18 @@ class RenderingMixin:
             attribution=self._tab_attribution(),
             credits=self._frame_credits,
             keep_clear=status_cells,
+            # The layers that are on, then those switched off with their own switch
+            # (Layer.shown), each in layer order (#61).
             legend=[
                 line
                 for layer in self.world.layers
-                if layer.enabled and legend_shown(layer)
+                if layer.enabled and switched_on(layer) and legend_shown(layer)
+                for line in layer.legend_lines()
+            ],
+            legend_off=[
+                line
+                for layer in self.world.layers
+                if layer.enabled and not switched_on(layer) and legend_shown(layer)
                 for line in layer.legend_lines()
             ],
         )

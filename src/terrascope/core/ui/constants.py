@@ -124,6 +124,8 @@ LEGEND_BUTTON_SHOW = f"[{LEGEND_KEY}] {_('SHOW LEGEND')}"
 
 LEGEND_BUTTON_HIDE = f"[{LEGEND_KEY}] {_('HIDE LEGEND')}"
 
+LEGEND_BOX_TITLE = _("LEGEND")  # on the top edge of the legend's frame, at the right
+
 INFO_PLACEHOLDER = (_("CLICK A MARKER"), "", _("to inspect its"), _("information."))
 
 _BOX = dict(UI["box_chars"])

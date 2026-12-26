@@ -197,6 +197,7 @@ map:
     entry_gap: line
     background: "#000000"
     padding: 1
+    frame: true              # a frame around the box, like the side panel's, with the title at the right
 
 # ---------------------------------------------------------------------------
 # Screen layout, widgets, modals
@@ -249,6 +250,8 @@ ui:
     bottom_right: "┘"
     horizontal: "─"
     vertical: "│"
+    left_tee: "├"              # where a line across a frame meets its sides
+    right_tee: "┤"
   # Timezone dropdown (click the clock)
   dropdown_width: 34           # outer width incl. border
   dropdown_max_height: 14
