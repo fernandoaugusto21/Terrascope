@@ -343,6 +343,15 @@ class Layer:
         self.selected = item
         self.dirty = True
 
+    def linked_selection(self, item) -> list[tuple[str, object]]:
+        """Items of other layers that selecting `item` here selects as well, as
+        (layer name, item) pairs: for example a district that also selects its
+        city in a city-weather layer. A linked item is drawn selected and fills
+        the boxes its layer owns (such as the forecast), while the info box and
+        the selection cycle keep `item`. A layer that is off, or a name that no
+        layer has, is skipped."""
+        return []
+
     def info_rows(self) -> list[tuple[str, str]]:
         return []
 

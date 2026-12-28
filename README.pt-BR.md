@@ -462,6 +462,12 @@ Uma camada que precisa ficar por cima de outras as nomeia em `draw_after` (uma
 tupla de nomes de camada, `draw_after = ("demo",)`), e então o nome não decide
 mais a posição; um nome que não está instalado é ignorado, e um ciclo é registrado
 no log e mantém a ordem dos nomes.
+Uma camada cujos itens correspondem a algo de outra camada pode selecioná-lo junto:
+`linked_selection(item)` devolve pares `(nome da camada, item)` que um clique em
+`item` também seleciona (o distrito de uma cidade e o rótulo de clima da cidade,
+por exemplo). Os itens ligados aparecem selecionados e preenchem as caixas da camada
+deles, como a previsão; a caixa de informações fica com o item clicado, e o clique
+seguinte limpa todos.
 
 ## Capturas de tela
 
