@@ -195,11 +195,16 @@ def _humidity_range(day: dict) -> str:
 
 def _precip_row(day: dict) -> list:
     """The day's rain in mm and its chance; without the mm (a source that gives
-    none, such as INMET), the chance alone, then the humidity range."""
+    none, such as INMET), the chance alone or the source's words for the rain
+    ("rain_text", such as the CGE's rain potential), then the humidity range."""
     amount, chance = day.get("precip"), day.get("pop")
     if amount is None:
+        words = str(day.get("rain_text") or "").strip()
         pieces = [("☂ ", None, "dim")]
-        pieces.append((f"{chance:.0f}%", None, "") if chance is not None else (_("N/A"), None, "dim"))
+        if chance is not None:
+            pieces.append((f"{chance:.0f}%", None, ""))
+        else:
+            pieces.append((words, None, "") if words else (_("N/A"), None, "dim"))
         humidity = _humidity_range(day)
         if humidity:
             pieces.append((f"  {humidity}", None, "dim"))

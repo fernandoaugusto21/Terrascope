@@ -230,6 +230,14 @@ def test_a_provider_superseded_by_an_earlier_one_is_not_asked():
     assert country.calls == 1 and outside.forecast_source == "COUNTRY"   # Rio: the city does not cover it
 
 
+def test_a_failing_provider_does_not_supersede_its_fallback():
+    city = _Fake("CITY", 200, CITY, error=WeatherFetchError("HTTP 503"))
+    city.supersedes = ("COUNTRY",)
+    country = _Fake("COUNTRY", 100, COUNTRY, forecast=[DAY])
+    reading = fetch_reading(-23.55, -46.63, [city, country])
+    assert country.calls == 1 and reading.forecast_source == "COUNTRY" and reading.errors
+
+
 def test_the_info_box_names_every_source_and_the_provider_of_a_borrowed_field():
     from terrascope.layers.weather.layer import _observation_rows, weather_source_text
 

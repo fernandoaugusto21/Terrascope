@@ -80,6 +80,8 @@ def test_a_day_without_amounts_shows_the_chance_humidity_and_wind_words(language
     assert _text(_precip_row({"precip": None, "pop": 40.0, "humidity_min": 50, "humidity_max": 100})) == "☂ 40%  RH 50\u2013100%"
     assert _text(_precip_row({"precip": None, "pop": None, "humidity_min": 70, "humidity_max": 70})) == "☂ N/A  RH 70%"
     assert _text(_precip_row({"precip": None, "pop": None})) == "☂ N/A"
+    row = _text(_precip_row({"precip": None, "pop": None, "rain_text": "Moderado", "humidity_min": 45, "humidity_max": 95}))
+    assert row == "☂ Moderado  RH 45\u201395%" and len(row) <= 21
     assert _text(_wind_row({"wind": None, "wind_text": "Fracos SW-W"})) == "≈ Fracos SW-W"
     assert _text(_wind_row({"wind": None})) == "≈ N/A"
     language("pt_BR")
