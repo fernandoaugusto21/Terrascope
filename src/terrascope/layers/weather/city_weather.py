@@ -98,7 +98,14 @@ DAILY_FIELDS = (
     "precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,"
     "sunrise,sunset,uv_index_max"
 )
-HOURLY_FIELDS = "temperature_2m,weather_code,precipitation_probability,wind_speed_10m"
+HOURLY_FIELDS = "temperature_2m,weather_code,precipitation_probability,wind_speed_10m,precipitation"
+# The observation fields asked with the current conditions (see WeatherReading).
+CURRENT_FIELDS = (
+    "temperature_2m,wind_speed_10m,wind_direction_10m,weather_code,"
+    "relative_humidity_2m,apparent_temperature,surface_pressure,wind_gusts_10m"
+)
+# The optional observation fields of a current reading kept in the cache (see WeatherReading).
+OBSERVATION_EXTRA = ("gust", "humidity", "pressure", "feels_like", "rain_mm")
 _WEATHER_CACHE_WRITE_LOCK = threading.Lock()
 # How long another weather layer's saved reading of a city is kept from being
 # written over (see WeatherStationCache._may_replace).
@@ -115,7 +122,7 @@ def fetch_weather_snapshot(latitude: float, longitude: float) -> dict:
     """
     query = (
         f"{WEATHER_API_URL}?latitude={latitude:.4f}&longitude={longitude:.4f}"
-        "&current=temperature_2m,wind_speed_10m,wind_direction_10m,weather_code&timezone=auto"
+        f"&current={CURRENT_FIELDS}&timezone=auto"
         f"&daily={DAILY_FIELDS}&hourly={HOURLY_FIELDS}"
         f"&forecast_days={FORECAST_DAYS_AHEAD + 1}"
     )
@@ -147,6 +154,10 @@ def fetch_weather_snapshot(latitude: float, longitude: float) -> dict:
             "winddirection": current.get("wind_direction_10m", current.get("winddirection")),
             "weathercode": current.get("weather_code", current.get("weathercode")),
             "time": current.get("time"),
+            "humidity": current.get("relative_humidity_2m"),
+            "feels_like": current.get("apparent_temperature"),
+            "pressure": current.get("surface_pressure"),
+            "gust": current.get("wind_gusts_10m"),
         },
         "daily": daily if isinstance(daily, dict) else {},
         "hourly": hourly if isinstance(hourly, dict) else {},
@@ -172,13 +183,14 @@ def parse_forecast(daily: dict, hourly: dict) -> list[dict]:
     """Per-day dicts, today first, at most FORECAST_DAYS_AHEAD + 1 of them.
     Each has the day's code / tmax / tmin / precip (mm) / pop (rain chance, %) /
     wind and gust (km/h) / sunrise / sunset / uv, and "hours": one
-    [hour, temperature, weathercode, rain chance %, wind km/h] row per hour."""
+    [hour, temperature, weathercode, rain chance %, wind km/h, rain mm] row per hour."""
     hour_times = _series(hourly, "time")
     hour_columns = (
         _series(hourly, "temperature_2m"),
         _series(hourly, "weathercode", "weather_code"),
         _series(hourly, "precipitation_probability"),
         _series(hourly, "windspeed_10m", "wind_speed_10m"),
+        _series(hourly, "precipitation"),
     )
     hours_by_date: dict[str, list] = {}
     for index, stamp in enumerate(hour_times):
@@ -414,6 +426,8 @@ class WeatherStationCache:
             current = None
             forecast: list = []
             sources = {"current": "", "forecast": ""}
+            current_by: dict = {}
+            contributors: list = []
             try:
                 # The providers that cover this place (a regional source first,
                 # Open-Meteo last); see providers.py.
@@ -421,6 +435,7 @@ class WeatherStationCache:
                 current = reading.current
                 forecast = reading.forecast
                 sources = {"current": reading.current_source, "forecast": reading.forecast_source}
+                current_by, contributors = dict(reading.current_by), list(reading.contributors)
                 if current is None and reading.errors:
                     # Only part of the answer: retry soon, not at the full interval.
                     error = "; ".join(reading.errors)
@@ -439,7 +454,11 @@ class WeatherStationCache:
                 fresh_dir = _as_finite(current.get("winddirection")) if current else None
                 if current:
                     previous = {**previous, **{name: kept.get(name) for name in
-                                               ("temperature", "windspeed", "winddirection")}}
+                                               ("temperature", "windspeed", "winddirection", *OBSERVATION_EXTRA)}}
+                extra = {}
+                for name in OBSERVATION_EXTRA:
+                    fresh = _as_finite(current.get(name)) if current else None
+                    extra[name] = fresh if fresh is not None else previous.get(name)
                 self._entries[city_key] = {
                     "temperature": (
                         fresh_temp
@@ -471,10 +490,14 @@ class WeatherStationCache:
                         if current
                         else previous.get("summary")
                     ),
+                    **extra,
                     "forecast": forecast if forecast else previous.get("forecast", []),
                     "sources": {
                         "current": sources["current"] if current else (previous.get("sources") or {}).get("current", ""),
                         "forecast": sources["forecast"] if forecast else (previous.get("sources") or {}).get("forecast", ""),
+                        # The provider of each current field not from "current", and every provider used.
+                        "by": current_by if current else (previous.get("sources") or {}).get("by", {}),
+                        "all": contributors if (current or forecast) else (previous.get("sources") or {}).get("all", []),
                     },
                     "schema": WEATHER_SCHEMA if (current or forecast) else previous.get("schema"),
                     "fetched_at": time.time(),
