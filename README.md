@@ -456,6 +456,11 @@ Plugin layers are drawn on top of the built-in ones, sorted by entry point name
 that must be drawn over others names them in `draw_after` (a tuple of layer
 names, `draw_after = ("demo",)`), so its name no longer decides its place; a name
 that is not installed is ignored, and a cycle is logged and keeps the name order.
+A layer whose items stand for something in another layer can select that too:
+`linked_selection(item)` returns `(layer name, item)` pairs that a click on `item`
+also selects (a district of a city and the city's weather label, for example). The
+linked items are drawn selected and fill the boxes their layer owns, such as the
+forecast; the info box keeps the clicked item, and the next click clears them all.
 
 ## Screenshots
 

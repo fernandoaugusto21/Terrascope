@@ -211,6 +211,10 @@ class WorldMap:
         if self._selection_candidates:
             layer, item = self._selection_candidates[self._selection_index]
             layer.select(item)
+            for name, linked in layer.linked_selection(item):
+                other = next((each for each in self.layers if each.name == name and each.enabled), None)
+                if other is not None and other is not layer:
+                    other.select(linked)
         self.dirty = True
 
     def select_at(self, x: int, y: int) -> None:

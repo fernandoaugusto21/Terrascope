@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `Layer.linked_selection(item)` (TerrascopeRmsp#59): `(layer name, item)` pairs of other layers that selecting `item` selects as well. They are drawn selected and fill their layer's boxes (the forecast, for example); the info box and the selection cycle keep the clicked item, and clearing the selection clears them too. A layer that is off, or a name that no layer has, is skipped.
 - Leave a blank row between the temperature group (range and hourly chart) and the rain group (rain row and hourly chart) of each forecast day (#91); the day takes nine rows.
 - Put the rain row above the hourly rain chart in the forecast box (#89): the rain in mm (or its chance, the source's words, `dry`) is now the rain chart's title, as the low-to-high range titles the temperature chart. The box keeps its eight rows.
 - Merge the weather providers field by field (#80, TerrascopeRmsp#53): every provider that covers a city is asked, the first answer with a temperature is the base and the later ones fill the fields it lacks (forecast days by date). `WeatherReading.current_by` and `contributors` record who gave what; the info box shows `CGE + Open-Meteo` and a borrowed field with its source in brackets. `WeatherProvider.supersedes` names providers not to ask once this one answered; when it fails they stay its fallback. The weather cache schema goes to 5.
