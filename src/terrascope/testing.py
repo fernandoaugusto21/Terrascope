@@ -31,8 +31,9 @@ _UNSET = object()
 
 
 def isolate(prefix: str) -> Path:
-    """Point the config and cache folders at a fresh temporary folder, and drop the
-    environment variables that would load the user's settings or catalogues. The
+    """Point the config and cache folders at a fresh temporary folder, drop the
+    environment variables that would load the user's settings or catalogues, and
+    start in English (LANGUAGE=en). The
     folder is removed when the process exits: every test session makes one, and
     repeated runs (mutation testing runs one per mutant) would fill the disk."""
     root = Path(tempfile.mkdtemp(prefix=f"{prefix}-tests-"))
@@ -48,6 +49,9 @@ def isolate(prefix: str) -> Path:
     os.environ.setdefault("XDG_CACHE_HOME", str(root / "cache"))
     os.environ.pop("terrascope_CONFIG", None)
     os.environ.pop("terrascope_LOCALE_DIR", None)
+    # English until a test switches (in_language): text computed when a UI module is imported
+    # would otherwise come out in the machine's language, the Windows interface language too.
+    os.environ["LANGUAGE"] = "en"
     return root
 
 
@@ -236,6 +240,17 @@ def check_tab(tab: dict, credited: Iterable[type] = ()) -> None:
     for layer in credited:
         credit = getattr(layer, "credit", "")
         assert credit and credit in attribution, f"tab {tab['name']}: attribution lacks {credit!r}"
+
+
+def tab_credit_line(name: str) -> str:
+    """The credit line the core shows for the tab `name`: the tab's own attribution,
+    or the line derived from the credits of its layers, each source once (#78)."""
+    from terrascope.core import tabs
+    from terrascope.core.registry import build_layers
+
+    tab = next((tab for tab in tabs.TABS if tab.name == name), None)
+    assert tab is not None, f"no tab named {name!r}"
+    return tabs.tab_attribution(tab, build_layers())
 
 
 def check_legend_shape(layer, max_lines: int = 2) -> None:

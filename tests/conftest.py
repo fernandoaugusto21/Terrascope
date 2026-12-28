@@ -1,4 +1,5 @@
-"""Test setup: keep configuration and cache out of the user's profile, and compile the catalogues.
+"""Test setup: keep configuration and cache out of the user's profile, start in English, and compile the
+catalogues.
 
 terrascope reads its config and creates its cache directory when the modules
 are imported, so the XDG locations must be set before any test imports them.
@@ -18,6 +19,9 @@ os.environ["XDG_CACHE_HOME"] = str(_SANDBOX / "cache")
 os.environ.setdefault("terrascope_OFFLINE", "1")
 os.environ.pop("terrascope_CONFIG", None)
 os.environ.pop("terrascope_LOCALE_DIR", None)
+# Tests read English unless they switch: some UI text is computed when its module is imported, and
+# without this it would come out in the machine's language (the Windows interface language, too) (#79).
+os.environ["LANGUAGE"] = "en"
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALE = ROOT / "src" / "terrascope" / "locale"
