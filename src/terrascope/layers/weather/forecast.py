@@ -46,7 +46,8 @@ def item_kind(item) -> str:
 # A forecast line is a list of (text, "#rrggbb" or None, style) pieces, style
 # being "", "bold" or "dim"; ui.draw_rich_box paints them.
 
-FORECAST_ROWS = 7  # date, conditions, range, chart (or parts of the day), precipitation, wind, sun
+FORECAST_ROWS = 8  # date, conditions (or parts of the day), range, chart, rain chart, precipitation, wind, sun
+RAIN_CHART_FULL_MM = 1.0  # an hour with this much rain or more fills a rain bar (less is drawn lower)
 VERTICAL_DAY_SEPARATOR_ROWS = 2  # divider and one blank row
 FORECAST_SEPARATOR = " │ "
 SPARK_BLOCKS = "▁▂▃▄▅▆▇█"
@@ -221,6 +222,42 @@ def _sun_row(day: dict) -> list:
         pieces += [(_("  UV "), None, "dim"), (f"{uv:.0f}", _step_color(uv, UV_STEPS), "bold")]
     return pieces or NO_DATA
 
+def _rain_chart(hours: list, width: int) -> list:
+    """Full-width hourly rain bars (TerrascopeRmsp#53): the rain in mm (the sixth
+    item of an hour row), coloured by amount; the rain chance (%) in dim bars when
+    no hour has mm."""
+    amounts = [row[5] if len(row) > 5 else None for row in hours]
+    chances = [row[3] for row in hours]
+    if any(isinstance(value, (int, float)) for value in amounts):
+        values, top, by_amount = amounts, max(RAIN_CHART_FULL_MM, *(v for v in amounts if v is not None)), True
+    elif any(isinstance(value, (int, float)) for value in chances):
+        values, top, by_amount = chances, 100.0, False
+    else:
+        return NO_DATA
+    width = max(1, width)
+    out = []
+    for position in range(width):
+        value = values[min(len(values) - 1, position * len(values) // width)]
+        if not isinstance(value, (int, float)) or value <= 0:
+            out.append((" ", None, ""))
+            continue
+        level = min(len(SPARK_BLOCKS) - 1, max(0, round(value / top * (len(SPARK_BLOCKS) - 1))))
+        if by_amount:
+            out.append((SPARK_BLOCKS[level], _step_color(value, PRECIP_STEPS), ""))
+        else:
+            out.append((SPARK_BLOCKS[level], PRECIP_STEPS[1][1], "dim"))
+    return out
+
+def _conditions_row(day: dict, hours: list, cell: int) -> list:
+    """The day's conditions; the parts of the day instead when the chart below
+    already shows the hourly temperatures (a city's source and the global model
+    merged, TerrascopeRmsp#53), so the parts are not lost."""
+    if any(row[1] is not None for row in hours):
+        periods = _periods_row(day.get("periods"), cell)
+        if periods is not None:
+            return periods
+    return _day_conditions(day)
+
 def _chart_row(day: dict, hours: list, cell: int) -> list:
     """The hourly temperature chart; the parts of the day when the provider has
     no hourly temperatures but has periods."""
@@ -231,13 +268,14 @@ def _chart_row(day: dict, hours: list, cell: int) -> list:
     return _temp_sparkline(hours, cell)
 
 def _day_rows(day: dict, today: bool, cell: int) -> list[list]:
-    """Seven compact, scannable rows for one forecast day."""
+    """Eight compact, scannable rows for one forecast day."""
     hours = [row for row in day.get("hours") or [] if isinstance(row, list) and len(row) >= 5]
     return [
         _day_header(day, today),
-        _day_conditions(day),
+        _conditions_row(day, hours, cell),
         _temp_extremes(day),
         _chart_row(day, hours, cell),
+        _rain_chart(hours, cell),
         _precip_row(day),
         _wind_row(day),
         _sun_row(day),
@@ -296,6 +334,7 @@ def forecast_placeholder() -> list[list]:
     key: list = [
         (_("READ   "), None, "dim"), ("▼ → ▲", forecast_temp_color(20), "bold"),
         (_(" daily low to high · chart shows the hourly temperature or the parts of the day"), None, "dim"),
+        ("   ▂▅█", PRECIP_STEPS[2][1], ""), (_(" hourly rain"), None, "dim"),
     ]
     return [
         [(_("CLICK A CITY NAME"), None, "bold")],
@@ -337,5 +376,6 @@ def forecast_vertical_placeholder(width: int, height: int) -> list[list]:
         _key_row(_("TEMP"), label_width, [(_("COLD "), None, "dim")] + temperatures + [(_(" HOT"), None, "dim")]),
         _key_row(_("RANGE"), label_width, [(_("▼ low → ▲ high"), forecast_temp_color(20), "bold")]),
         _key_row(_("CHART"), label_width, [(_("hourly temperature"), forecast_temp_color(25), "")]),
+        _key_row("", label_width, [("▂▅█ ", PRECIP_STEPS[2][1], ""), (_("hourly rain"), None, "dim")]),
     ]
     return [_fit(line, width) for line in lines[:height]]

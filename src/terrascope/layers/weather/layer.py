@@ -10,7 +10,16 @@ import time
 from datetime import datetime, timezone
 import numpy as np
 from terrascope.core.config import FETCH_NEW_DATA_FROM_API
-from terrascope.core.i18n import _, format_clock, format_date, format_integer, format_speed, format_temperature, speed_unit
+from terrascope.core.i18n import (
+    _,
+    format_clock,
+    format_date,
+    format_integer,
+    format_number,
+    format_speed,
+    format_temperature,
+    speed_unit,
+)
 from terrascope.core.layer import CLICK_RADIUS, Layer, LayerRender, Marker, PanelBox, SidebarLine, SliderSpec
 from terrascope.core.mapdata import MapDataError, load_places
 from terrascope.core.ui.layout import info_label_width
@@ -96,13 +105,41 @@ from terrascope.layers.weather.radar import (
 
 def weather_source_text(reading: dict) -> str:
     """Which provider answered: one name, or "<current> \u00b7 forecast <forecast>"
-    when a regional source gave the forecast and another the conditions now;
-    "" when the reading does not say."""
+    when a regional source gave the forecast and another the conditions now,
+    then " + <other>" for each other provider that filled some field
+    (TerrascopeRmsp#53); "" when the reading does not say."""
     sources = reading.get("sources") or {}
     current_source, forecast_source = sources.get("current") or "", sources.get("forecast") or ""
+    text = current_source
     if forecast_source and forecast_source != current_source:
-        return f"{current_source} \u00b7 {_CITY_TEXT['forecast_by']} {forecast_source}".strip(" \u00b7")
-    return current_source
+        text = f"{current_source} \u00b7 {_CITY_TEXT['forecast_by']} {forecast_source}".strip(" \u00b7")
+    others = [name for name in sources.get("all") or []
+              if isinstance(name, str) and name and name not in (current_source, forecast_source)]
+    return " + ".join([text, *dict.fromkeys(others)]) if text else " + ".join(dict.fromkeys(others))
+
+
+def _finite(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _observation_rows(reading: dict) -> list[tuple[str, str]]:
+    """The optional observation fields of a reading, each named with its provider
+    when another one than the conditions' gave it."""
+    by = (reading.get("sources") or {}).get("by") or {}
+    shown = {
+        "gust": lambda value: format_speed(value),
+        "humidity": lambda value: f"{value:.0f}%",
+        "feels_like": lambda value: format_temperature(value, 1),
+        "pressure": lambda value: f"{format_number(value, 0)} hPa",
+        "rain_mm": lambda value: f"{format_number(value, 1)}{_(' mm')}",
+    }
+    rows = []
+    for name, text in shown.items():
+        value = reading.get(name)
+        if _finite(value):
+            source = by.get(name)
+            rows.append((_CITY_LABELS[name], f"{text(value)} ({source})" if source else text(value)))
+    return rows
 
 
 class WeatherLayer(Layer):
@@ -935,10 +972,12 @@ class WeatherLayer(Layer):
         )
         summary = reading.get("summary")
         source_text = weather_source_text(reading)
+        wind_by = ((reading.get("sources") or {}).get("by") or {}).get("windspeed")
         rows = [
             (_CITY_LABELS["temperature"], format_temperature(temp, 1)),
             (_CITY_LABELS["conditions"], describe_conditions(reading.get("weathercode"), summary)),
-            (_CITY_LABELS["wind"], f"{wind_text} @ {direction_text}\u00b0"),
+            (_CITY_LABELS["wind"], f"{wind_text} @ {direction_text}\u00b0" + (f" ({wind_by})" if wind_by else "")),
+            *_observation_rows(reading),
             (_CITY_LABELS["observed"], str(reading.get("observed_at") or _CITY_TEXT["not_available"])),
         ]
         if source_text:

@@ -50,7 +50,7 @@ WEATHER_RETRY_INTERVAL_SECONDS = CITY_CONFIG["retry_interval_seconds"]
 # Readings are persisted here so a failure (or restart) falls back to the
 # last known data instead of showing nothing.
 WEATHER_CACHE_FILE = CACHE_DIR / "weather_cache.json"  # inside the cache dir
-WEATHER_SCHEMA = 4  # 4: entries say which provider answered (refetch older ones)
+WEATHER_SCHEMA = 5  # 4: entries say which provider answered; 5: and of each field, with the hourly rain (refetch older ones)
 MAX_CONCURRENT_WEATHER_REQUESTS = CITY_CONFIG["max_concurrent_requests"]
 WEATHER_TIMEOUT_SECONDS = CITY_CONFIG["request_timeout_seconds"]
 # Number of discrete colour pairs the temperature gradient is snapped to.
@@ -204,6 +204,11 @@ _CITY_LABELS = {
     "temperature": _("TEMP"),
     "conditions": _("CONDITIONS"),
     "wind": _("WIND"),
+    "gust": _("GUST"),
+    "humidity": _("HUMIDITY"),
+    "feels_like": _("FEELS LIKE"),
+    "pressure": _("PRESSURE"),
+    "rain_mm": _("RAIN"),
     "observed": _("OBSERVED"),
     "source": _("SOURCE"),
 }
