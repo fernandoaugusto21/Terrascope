@@ -172,3 +172,34 @@ def test_a_switched_off_layer_moves_below_the_others_at_the_next_redraw():
     first_row, second_row = screen.find("FIRST KEY LINE")[0], screen.find("SECOND KEY LINE")[0]
     assert second_row < first_row
     assert screen.find(_BOX["left_tee"] + _BOX["horizontal"]) is not None
+
+
+def _off_test_lines(prefix: str, count: int) -> list[SidebarLine]:
+    return [SidebarLine(text=f"{prefix} {index}", bold=True, swatches=("#ffffff",)) for index in range(count)]
+
+
+@pytest.mark.parametrize("gap", ["line", "blank"])
+def test_the_entry_gap_separates_only_the_on_entries(monkeypatch, gap):
+    monkeypatch.setitem(CFG["map"]["legend"], "entry_gap", gap)
+    rows = _rows(legend_placements(_area(120, 40), _off_test_lines("ON", 3), off_lines=_off_test_lines("OFF", 3)))
+    inner = [row[1:-1] for row in rows[1:-1]]   # inside the frame
+    on = [i for i, row in enumerate(inner) if "ON " in row]
+    off = [i for i, row in enumerate(inner) if "OFF " in row]
+    filler = "\u254c" if gap == "line" else " "
+    for first, second in zip(on, on[1:]):
+        assert second - first == 2 and set(inner[first + 1].strip(" ") or " ") == {filler}
+    assert [second - first for first, second in zip(off, off[1:])] == [1, 1], "no gap row between the off entries"
+    assert sum(row.startswith(_BOX["left_tee"]) for row in rows) == 1
+    assert rows[[i for i, row in enumerate(rows) if "OFF 0" in row][0] - 1].startswith(_BOX["left_tee"])
+
+
+def test_the_off_group_saves_rows_when_the_legend_is_cut():
+    # Each off line costs one row (no gap row before it): one row less in the map
+    # leaves out exactly one off line.
+    on, off = _off_test_lines("ON", 3), _off_test_lines("OFF", 4)
+
+    def kept(height: int) -> int:
+        return sum("OFF" in row for row in _rows(legend_placements(_area(120, height), on, off_lines=off)))
+
+    full = next(height for height in range(10, 60) if kept(height) == 4)
+    assert [kept(full - drop) for drop in range(4)] == [4, 3, 2, 1]
