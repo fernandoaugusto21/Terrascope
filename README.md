@@ -324,12 +324,24 @@ contributors line. A tab that sets `attribution` keeps its own text.
   the forecast title) and a `priority`, and implements `covers(latitude,
   longitude)` and `fetch(latitude, longitude)`, which returns a
   `WeatherReading` with the current conditions, the forecast days, or both, and
-  raises `WeatherFetchError` when the source fails. For each city, the providers
-  that cover it are asked from the highest priority down, and each part comes
-  from the first one that has it; the built-in Open-Meteo covers every place and
-  is asked last. So a regional source can give the forecast of its area while
-  Open-Meteo still gives the conditions now. Both methods run in a background
-  thread. A broken entry point is skipped with a warning.
+  raises `WeatherFetchError` when the source fails. For each city, every
+  provider that covers it is asked, from the highest priority down, and the
+  answers are merged field by field: the first answer with a temperature is the
+  base of the conditions now, and the later ones only fill the fields it lacks
+  (a forecast day the same way, by date); the built-in Open-Meteo covers every
+  place and is asked last. So a regional source can give what it measures while
+  Open-Meteo still fills the rest. The info box names every provider that
+  contributed (`CGE + Open-Meteo`) and marks a borrowed field with its source.
+  A provider may list in `supersedes` the names of providers not to ask once it
+  answered (a city's own source over the national one, which stays its fallback
+  when it fails). Besides the required fields, a reading may carry the
+  observations `gust`, `humidity`, `pressure`, `feels_like` and `rain_mm`, and a
+  forecast day `humidity_min`/`humidity_max`, `wind_text`, `rain_text` and
+  `trend`, and the rain in mm as a sixth item of an hour row (see
+  `WeatherReading` in `terrascope/core/weather_types.py`); the forecast box draws
+  the hourly rain on one line and, for a day without mm or km/h, the chance,
+  the humidity range and the source's own words. Both methods run in a
+  background thread. A broken entry point is skipped with a warning.
 
 ### The plugin API
 

@@ -2319,6 +2319,30 @@ msgstr "Alguns quadros do radar não puderam ser baixados"
 msgid "No radar frames could be downloaded"
 msgstr "Nenhum quadro do radar pôde ser baixado"
 
+msgid "GUST"
+msgstr "RAJADA"
+
+msgid "HUMIDITY"
+msgstr "UMIDADE"
+
+msgid "FEELS LIKE"
+msgstr "SENSAÇÃO"
+
+msgid "PRESSURE"
+msgstr "PRESSÃO"
+
+msgid "RAIN"
+msgstr "CHUVA"
+
+msgid " hourly rain"
+msgstr " chuva por hora"
+
+msgid "hourly rain"
+msgstr "chuva por hora"
+
+msgid "RH"
+msgstr "UR"
+
 #~ msgid " daily low to high · chart shows the hourly temperature"
 #~ msgstr " mín. a máx. do dia · o gráfico mostra a temperatura por hora"
 
@@ -2327,4 +2351,3 @@ msgstr "Nenhum quadro do radar pôde ser baixado"
 
 #~ msgid "TEMP "
 #~ msgstr "TEMP "
-

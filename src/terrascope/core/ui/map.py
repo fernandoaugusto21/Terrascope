@@ -634,8 +634,9 @@ def legend_placements(
 
     `off_lines` are the lines of the layers switched off with their own switch
     (#61): they go below the others, after a line across the box, so that they are
-    the first to go when the rows run out. With map.legend.frame the box gets a
-    frame one cell outside the padding (see legend_frame)."""
+    the first to go when the rows run out. They get no gap row between them
+    (#77): entry_gap separates the "on" entries only. With map.legend.frame the
+    box gets a frame one cell outside the padding (see legend_frame)."""
     placed = []
     if not (lines or off_lines) or area.height < 5 + MAP_EDGE_PAD_Y:
         return placed
@@ -647,7 +648,7 @@ def legend_placements(
     max_width = _legend_max_width(area.width, room)
     last_row = area.height - 2 - MAP_EDGE_PAD_Y - lift - padding - edge
     blocks = []
-    for group in (lines or [], off_lines or []):
+    for off, group in enumerate((lines or [], off_lines or [])):
         first = True
         for line in _join_title_lines([_styled(line, style) for line in group], max_width):
             rows, switch_row = _legend_rows(line, room, max_width)
@@ -655,6 +656,8 @@ def legend_placements(
                 continue
             if first and blocks:
                 spaced = _DIVIDER   # the first line of the "off" group, below the "on" one
+            elif off:
+                spaced = False      # the "off" entries stack with no gap row (#77)
             else:
                 spaced = gap in ("line", "blank") and line.bold and bool(blocks)
             first = False
