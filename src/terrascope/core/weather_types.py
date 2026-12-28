@@ -30,7 +30,8 @@ class WeatherReading:
               ("date", "code", "tmax", "tmin", "precip", "pop", "wind", "gust",
               "sunrise", "sunset", "uv", "hours"); any of them may be None, and
               a day may add "summary", "humidity_min" / "humidity_max" (%),
-              "wind_text" (the source's words for the wind), "trend" (of the
+              "wind_text" (the source's words for the wind), "rain_text" (its
+              words for the rain, such as a rain potential), "trend" (of the
               temperature) and "periods" ([{"name", "code"}, ...],
               the parts of the day, each drawn as the icon of its WMO code and
               its name in place of the hourly chart when the day has no hourly
@@ -61,7 +62,8 @@ class WeatherProvider:
     one of the two parts is fine (the next covering provider fills the other),
     and so is a part with fields missing: fetch_reading() fills each missing field
     from the next covering provider. `supersedes` names providers not to ask for
-    the places this one covers (a city's own source over the national one)."""
+    the places this one covers once it answered (a city's own source over the
+    national one, which stays its fallback when it fails)."""
 
     name = ""
     priority = 0  # higher is asked first; the built-in Open-Meteo is the last resort

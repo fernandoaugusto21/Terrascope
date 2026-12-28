@@ -140,8 +140,9 @@ def _merge_forecast(reading: WeatherReading, forecast: list[dict], name: str) ->
 def fetch_reading(latitude: float, longitude: float, chain: list[WeatherProvider] | None = None) -> WeatherReading:
     """Ask every provider that covers the place, in order, and merge what they
     know field by field (see _merge_current and _merge_forecast). A provider named
-    in the `supersedes` of one asked before it is skipped. Raises WeatherFetchError
-    when no provider gave either part."""
+    in the `supersedes` of one that answered before it is skipped; when the
+    superseding one fails, the other is still asked (its fallback). Raises
+    WeatherFetchError when no provider gave either part."""
 
     reading = WeatherReading()
     errors: list[str] = []
@@ -152,7 +153,6 @@ def fetch_reading(latitude: float, longitude: float, chain: list[WeatherProvider
         try:
             if not provider.covers(latitude, longitude):
                 continue
-            skipped.update(getattr(provider, "supersedes", ()) or ())
             answer = provider.fetch(latitude, longitude)
             if not isinstance(answer, WeatherReading):
                 raise TypeError(f"fetch() returned {type(answer).__name__}, not a WeatherReading")
@@ -166,6 +166,7 @@ def fetch_reading(latitude: float, longitude: float, chain: list[WeatherProvider
         days = _merge_forecast(reading, answer.forecast, answer.forecast_source or provider.name)
         if now or days:
             reading.contributors.append(provider.name)
+            skipped.update(getattr(provider, "supersedes", ()) or ())
     if reading.current is None and not reading.forecast:
         raise WeatherFetchError("; ".join(errors) or "no weather provider covers this place")
     reading.errors = errors

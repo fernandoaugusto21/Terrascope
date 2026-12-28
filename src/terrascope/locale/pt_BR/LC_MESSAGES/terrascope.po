@@ -2340,6 +2340,9 @@ msgstr " chuva por hora"
 msgid "hourly rain"
 msgstr "chuva por hora"
 
+msgid "RH"
+msgstr "UR"
+
 #~ msgid " daily low to high · chart shows the hourly temperature"
 #~ msgstr " mín. a máx. do dia · o gráfico mostra a temperatura por hora"
 

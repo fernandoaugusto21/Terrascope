@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 16:03-0300\n"
+"POT-Creation-Date: 2026-12-28 16:14-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1650,8 +1650,8 @@ msgstr ""
 #: src/terrascope/layers/weather/config.py:189
 #: src/terrascope/layers/weather/earthquakes.py:46
 #: src/terrascope/layers/weather/forecast.py:137
-#: src/terrascope/layers/weather/forecast.py:190
-#: src/terrascope/layers/weather/forecast.py:203
+#: src/terrascope/layers/weather/forecast.py:202
+#: src/terrascope/layers/weather/forecast.py:222
 msgid "N/A"
 msgstr ""
 
@@ -1924,8 +1924,8 @@ msgid "POPULATION"
 msgstr ""
 
 #: src/terrascope/layers/weather/config.py:204
-#: src/terrascope/layers/weather/forecast.py:366
-#: src/terrascope/layers/weather/forecast.py:376
+#: src/terrascope/layers/weather/forecast.py:385
+#: src/terrascope/layers/weather/forecast.py:395
 msgid "TEMP"
 msgstr ""
 
@@ -2051,136 +2051,141 @@ msgid "TODAY "
 msgstr ""
 
 #: src/terrascope/layers/weather/forecast.py:193
+#: src/terrascope/layers/weather/forecast.py:194
+msgid "RH"
+msgstr ""
+
+#: src/terrascope/layers/weather/forecast.py:209
 msgid "dry"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:195
+#: src/terrascope/layers/weather/forecast.py:211
 #: src/terrascope/layers/weather/layer.py:134
 msgid " mm"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:209
+#: src/terrascope/layers/weather/forecast.py:228
 msgid "gust"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:222
+#: src/terrascope/layers/weather/forecast.py:241
 msgid "  UV "
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:322
+#: src/terrascope/layers/weather/forecast.py:341
 msgid "ICONS  "
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:324
-#: src/terrascope/layers/weather/forecast.py:373
+#: src/terrascope/layers/weather/forecast.py:343
+#: src/terrascope/layers/weather/forecast.py:392
 msgid "clear"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:324
+#: src/terrascope/layers/weather/forecast.py:343
 msgid "partly cloudy"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:324
+#: src/terrascope/layers/weather/forecast.py:343
 msgid "cloudy"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:324
-#: src/terrascope/layers/weather/forecast.py:374
+#: src/terrascope/layers/weather/forecast.py:343
+#: src/terrascope/layers/weather/forecast.py:393
 msgid "fog"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:325
+#: src/terrascope/layers/weather/forecast.py:344
 msgid "drizzle"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:325
-#: src/terrascope/layers/weather/forecast.py:375
+#: src/terrascope/layers/weather/forecast.py:344
+#: src/terrascope/layers/weather/forecast.py:394
 msgid "rain"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:325
-#: src/terrascope/layers/weather/forecast.py:375
+#: src/terrascope/layers/weather/forecast.py:344
+#: src/terrascope/layers/weather/forecast.py:394
 msgid "snow"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:325
+#: src/terrascope/layers/weather/forecast.py:344
 msgid "thunder"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:330
+#: src/terrascope/layers/weather/forecast.py:349
 msgid "TEMP   "
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:335
+#: src/terrascope/layers/weather/forecast.py:354
 msgid "READ   "
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:336
+#: src/terrascope/layers/weather/forecast.py:355
 msgid ""
 " daily low to high · chart shows the hourly temperature or the parts of "
 "the day"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:337
+#: src/terrascope/layers/weather/forecast.py:356
 msgid " hourly rain"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:340
-#: src/terrascope/layers/weather/forecast.py:369
+#: src/terrascope/layers/weather/forecast.py:359
+#: src/terrascope/layers/weather/forecast.py:388
 msgid "CLICK A CITY NAME"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:341
+#: src/terrascope/layers/weather/forecast.py:360
 msgid "its icon and temperature appear on the map, its forecast fills this box."
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:366
-#: src/terrascope/layers/weather/forecast.py:377
+#: src/terrascope/layers/weather/forecast.py:385
+#: src/terrascope/layers/weather/forecast.py:396
 msgid "RANGE"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:366
-#: src/terrascope/layers/weather/forecast.py:378
+#: src/terrascope/layers/weather/forecast.py:385
+#: src/terrascope/layers/weather/forecast.py:397
 msgid "CHART"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:370
+#: src/terrascope/layers/weather/forecast.py:389
 msgid "to show its forecast here."
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:372
+#: src/terrascope/layers/weather/forecast.py:391
 msgid "ICONS"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:373
+#: src/terrascope/layers/weather/forecast.py:392
 msgid "partly"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:374
+#: src/terrascope/layers/weather/forecast.py:393
 msgid "cloud"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:375
+#: src/terrascope/layers/weather/forecast.py:394
 msgid "storm"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:376
+#: src/terrascope/layers/weather/forecast.py:395
 msgid "COLD "
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:376
+#: src/terrascope/layers/weather/forecast.py:395
 msgid " HOT"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:377
+#: src/terrascope/layers/weather/forecast.py:396
 msgid "▼ low → ▲ high"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:378
+#: src/terrascope/layers/weather/forecast.py:397
 msgid "hourly temperature"
 msgstr ""
 
-#: src/terrascope/layers/weather/forecast.py:379
+#: src/terrascope/layers/weather/forecast.py:398
 msgid "hourly rain"
 msgstr ""
 
