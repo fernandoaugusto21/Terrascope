@@ -46,7 +46,7 @@ def item_kind(item) -> str:
 # A forecast line is a list of (text, "#rrggbb" or None, style) pieces, style
 # being "", "bold" or "dim"; ui.draw_rich_box paints them.
 
-FORECAST_ROWS = 8  # date, conditions (or parts of the day), range, chart, rain chart, precipitation, wind, sun
+FORECAST_ROWS = 8  # date, conditions (or parts of the day), range, chart, precipitation, rain chart, wind, sun
 RAIN_CHART_FULL_MM = 1.0  # an hour with this much rain or more fills a rain bar (less is drawn lower)
 VERTICAL_DAY_SEPARATOR_ROWS = 2  # divider and one blank row
 FORECAST_SEPARATOR = " │ "
@@ -299,8 +299,8 @@ def _day_rows(day: dict, today: bool, cell: int) -> list[list]:
         _conditions_row(day, hours, cell),
         _temp_extremes(day),
         _chart_row(day, hours, cell),
+        _precip_row(day),            # the rain chart's title, as the range titles the temperatures (#89)
         _rain_chart(hours, cell),
-        _precip_row(day),
         _wind_row(day),
         _sun_row(day),
     ]
