@@ -184,10 +184,26 @@ def _periods_row(periods, width: int) -> list | None:
         out += [(glyph + " ", color, "bold"), (name.ljust(slot - 2), color, "")]
     return _fit(out, width)
 
+def _humidity_range(day: dict) -> str:
+    """ "RH 50–100%" from a day's humidity_min / humidity_max, or "" without them."""
+    low, high = day.get("humidity_min"), day.get("humidity_max")
+    if low is None and high is None:
+        return ""
+    if low is None or high is None or round(low) == round(high):
+        return f"{_('RH')} {round(high if low is None else low)}%"
+    return f"{_('RH')} {round(low)}\u2013{round(high)}%"
+
 def _precip_row(day: dict) -> list:
+    """The day's rain in mm and its chance; without the mm (a source that gives
+    none, such as INMET), the chance alone, then the humidity range."""
     amount, chance = day.get("precip"), day.get("pop")
     if amount is None:
-        return [("☂ ", None, "dim"), (_("N/A"), None, "dim")]
+        pieces = [("☂ ", None, "dim")]
+        pieces.append((f"{chance:.0f}%", None, "") if chance is not None else (_("N/A"), None, "dim"))
+        humidity = _humidity_range(day)
+        if humidity:
+            pieces.append((f"  {humidity}", None, "dim"))
+        return pieces
     color = _step_color(amount, PRECIP_STEPS)
     if amount < PRECIP_STEPS[0][0]:
         pieces = [("☂ ", color, ""), (_("dry"), color, "dim")]
@@ -198,9 +214,12 @@ def _precip_row(day: dict) -> list:
     return pieces
 
 def _wind_row(day: dict) -> list:
+    """The day's wind and gust; without a speed, the source's words for the wind
+    ("wind_text", such as INMET's "Fracos SW-W")."""
     wind, gust = day.get("wind"), day.get("gust")
     if wind is None:
-        return [("≈ ", None, "dim"), (_("N/A"), None, "dim")]
+        words = str(day.get("wind_text") or "").strip()
+        return [("≈ ", None, "dim"), (words, None, "") if words else (_("N/A"), None, "dim")]
     color = _step_color(gust if gust is not None else wind, WIND_STEPS)
     pieces = [("≈ ", color, ""), (format_speed(wind), color, "bold")]
     if gust is not None:
