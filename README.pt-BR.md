@@ -326,13 +326,25 @@ contributors. Uma aba que define `attribution` mantém o próprio texto.
   e uma `priority`, e implementa `covers(latitude, longitude)` e
   `fetch(latitude, longitude)`, que retorna um `WeatherReading` com as
   condições atuais, os dias de previsão ou ambos, e lança `WeatherFetchError`
-  quando a fonte falha. Para cada cidade, os provedores que a cobrem são
-  consultados da maior prioridade para a menor, e cada parte vem do primeiro
-  que a tiver; o Open-Meteo embutido cobre todos os lugares e é consultado por
-  último. Assim, uma fonte regional pode fornecer a previsão da sua área
-  enquanto o Open-Meteo continua fornecendo as condições do momento. Os dois
-  métodos rodam em uma thread de segundo plano. Um entry point com defeito é
-  ignorado com um aviso.
+  quando a fonte falha. Para cada cidade, todos os provedores que a cobrem são
+  consultados, da maior prioridade para a menor, e as respostas são mescladas
+  campo a campo: a primeira resposta com temperatura é a base das condições do
+  momento, e as seguintes só preenchem os campos que faltam (um dia de previsão
+  da mesma forma, por data); o Open-Meteo embutido cobre todos os lugares e é
+  consultado por último. Assim, uma fonte regional pode fornecer o que mede
+  enquanto o Open-Meteo preenche o resto. A caixa de informações nomeia todos os
+  provedores que contribuíram (`CGE + Open-Meteo`) e marca um campo emprestado
+  com a sua fonte. Um provedor pode listar em `supersedes` os nomes dos
+  provedores que não devem ser consultados depois que ele respondeu (a fonte
+  da cidade acima da nacional, que continua como reserva quando ela falha).
+  Além dos campos obrigatórios, uma leitura pode trazer as observações `gust`,
+  `humidity`, `pressure`, `feels_like` e `rain_mm`, e um dia de previsão
+  `humidity_min`/`humidity_max`, `wind_text`, `rain_text` e `trend`, e a chuva
+  em mm como sexto item de uma linha de hora (ver `WeatherReading` em
+  `terrascope/core/weather_types.py`); a caixa de previsão desenha a chuva por
+  hora numa linha e, num dia sem mm nem km/h, a chance, a faixa de umidade e as
+  palavras da própria fonte. Os dois métodos rodam em uma thread de segundo
+  plano. Um entry point com defeito é ignorado com um aviso.
 
 ### A API dos plugins
 
