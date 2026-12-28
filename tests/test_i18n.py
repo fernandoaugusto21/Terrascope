@@ -308,3 +308,28 @@ def test_invalid_override_values_are_ignored():
     _set_app("time_format", "24 hours")
     assert i18n.units() == "metric"
     assert i18n.time_format() == "24h"
+
+
+def test_the_kit_starts_a_portuguese_machine_in_english(tmp_path):
+    """#79: UI text computed at import comes out in English after testing.isolate(), even when the
+    machine (LANGUAGE, LANG) says Portuguese."""
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "LANGUAGE": "pt_BR", "LANG": "pt_BR.UTF-8", "LC_ALL": "pt_BR.UTF-8",
+           "XDG_CONFIG_HOME": str(tmp_path / "config"), "XDG_CACHE_HOME": str(tmp_path / "cache")}
+    code = ("from terrascope import testing\n"
+            "testing.isolate('terrascope-i18n')\n"
+            "from terrascope.core.ui import constants\n"
+            "print(constants.PANEL_BUTTON_HIDE)\n")
+    done = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr
+    assert "HIDE PANEL" in done.stdout
+
+
+def test_the_suite_starts_in_english():
+    """#79: the conftest pins English before the UI modules are imported."""
+    from terrascope.core.ui import constants
+
+    assert "HIDE PANEL" in constants.PANEL_BUTTON_HIDE
