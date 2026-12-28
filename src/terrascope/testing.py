@@ -242,6 +242,17 @@ def check_tab(tab: dict, credited: Iterable[type] = ()) -> None:
         assert credit and credit in attribution, f"tab {tab['name']}: attribution lacks {credit!r}"
 
 
+def tab_credit_line(name: str) -> str:
+    """The credit line the core shows for the tab `name`: the tab's own attribution,
+    or the line derived from the credits of its layers, each source once (#78)."""
+    from terrascope.core import tabs
+    from terrascope.core.registry import build_layers
+
+    tab = next((tab for tab in tabs.TABS if tab.name == name), None)
+    assert tab is not None, f"no tab named {name!r}"
+    return tabs.tab_attribution(tab, build_layers())
+
+
 def check_legend_shape(layer, max_lines: int = 2) -> None:
     """The legend starts with a bold heading and stays within `max_lines` lines."""
     lines = layer.legend_lines()

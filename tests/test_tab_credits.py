@@ -45,3 +45,18 @@ def test_the_kit_does_not_ask_a_derived_tab_for_credits():
         credit = "B"
 
     testing.check_tab({"name": "demo", "label": "DEMO", "color": "#123456", "layers": []}, [Credited])
+
+
+def test_the_kit_gives_the_line_the_core_shows():
+    from terrascope.core import tabs
+    from terrascope.core.registry import build_layers
+
+    layers = build_layers()
+    for tab in tabs.TABS:
+        assert testing.tab_credit_line(tab.name) == tab_attribution(tab, layers)
+    try:
+        testing.tab_credit_line("no_such_tab")
+    except AssertionError as error:
+        assert "no_such_tab" in str(error)
+    else:
+        raise AssertionError("an unknown tab must fail")
