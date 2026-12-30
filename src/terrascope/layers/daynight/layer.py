@@ -97,6 +97,7 @@ class DayNightLayer(Layer):
 
     name = "night"
     toggle_key = NIGHT_CONFIG["toggle_key"]
+    extra_keys = (LOOK_KEY,)
     info_title = _("DAY / NIGHT")
     enabled = NIGHT_CONFIG["enabled"]
     wants_country_image = True

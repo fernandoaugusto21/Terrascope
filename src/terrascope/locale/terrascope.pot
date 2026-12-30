@@ -2278,3 +2278,6 @@ msgstr ""
 msgid "No radar frames could be downloaded"
 msgstr ""
 
+#, python-brace-format
+msgid "{layer} on/off"
+msgstr ""

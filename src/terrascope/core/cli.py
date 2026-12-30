@@ -626,17 +626,31 @@ _LAYER_KEYS = (
     (N_("tint / fill look"), "layers.night.look_key"),
 )
 
-def print_key_list() -> None:
+def print_key_list(layers=()) -> None:
+    """The keys, each with the tabs it works on when that is not all of them. The
+    plugin layers' keys come from `layers`, the app's layers."""
+    from terrascope.core import plugins
+
     rows: list[tuple[str, str]] = []
+
+    def on_tabs(keys: str, tabs: list[str]) -> str:
+        return f"{keys}  ({', '.join(tabs)})" if tabs else keys
+
     for action, spec in config.CFG["app"]["keys"].items():
         keys = " ".join(str(k) for k in spec) if isinstance(spec, (list, tuple)) else str(spec)
-        rows.append((_(action.replace("_", " ")), keys))
+        tab = plugins.TAB_ACTIONS.get(action)
+        rows.append((_(action.replace("_", " ")), on_tabs(keys, [tab] if tab else [])))
     if "timezone" not in config.CFG["app"]["keys"]:
-        rows.append((_("timezone"), "z"))
+        rows.append((_("timezone"), on_tabs("z", ["time"])))
     for label, path in _LAYER_KEYS:
         key = config.get_path(path)
         if key:
-            rows.append((_(label), str(key)))
+            rows.append((_(label), on_tabs(str(key), plugins.layer_tabs(path.split(".")[1]))))
+    for layer in layers:
+        if layer.origin != plugins.BUILTIN_ORIGIN and layer.toggle_key:
+            tabs = plugins.layer_tabs(layer.name)
+            if tabs:
+                rows.append((_("{layer} on/off").format(layer=layer.name), on_tabs(layer.toggle_key.lower(), tabs)))
     rows += [
         (_("select tab"), "1-9"),
         (_("clear filters / close dialogs"), "Esc"),
@@ -748,7 +762,9 @@ def _run() -> None:
         print_tab_list()
         handled = True
     if args.list_keys:
-        print_key_list()
+        from terrascope.core.registry import build_layers
+
+        print_key_list(build_layers())
         handled = True
     if args.clear_cache:
         clear_cache()

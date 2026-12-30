@@ -86,7 +86,7 @@ app:
     toggle_panel: "h"
     toggle_legend: ";"             # show / hide the map legend (also its button on the map's bottom border)
     search: "/"
-    filter: "o"
+    filter: "o"                    # country filter on the Planes tab
     about: "?"
     prev_selection: "<"
     next_selection: ">"
@@ -294,8 +294,8 @@ ui:
   modal_margin_y: 1
 
 # ---------------------------------------------------------------------------
-# Layers. A layer's toggle_key is one character; it must not clash with another
-# layer or with a key bound under app.keys.
+# Layers. A layer's toggle_key is one character. It works on the tabs that list the
+# layer, and on those it must not clash with another layer or with a key of app.keys.
 # ---------------------------------------------------------------------------
 layers:
   # Place-name labels (country names, capitals, cities). No toggle: tabs switch it on.
