@@ -2351,3 +2351,7 @@ msgstr "UR"
 
 #~ msgid "TEMP "
 #~ msgstr "TEMP "
+
+#, python-brace-format
+msgid "{layer} on/off"
+msgstr "{layer} ligar/desligar"

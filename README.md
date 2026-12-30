@@ -387,7 +387,7 @@ from terrascope.api import Layer, LayerRender, Marker
 
 class DemoLayer(Layer):
     name = "demo"        # unique: used by --disable-layer and by tab "layers"
-    toggle_key = "j"     # a key that neither the app nor a built-in layer uses (see below)
+    toggle_key = "j"     # a key that is free on the layer's tabs (see below)
 
     def build(self, view) -> LayerRender:
         markers = []
@@ -443,14 +443,20 @@ removes them.
 A plugin that fails to load, is not a `Layer` subclass, or cannot be started is
 skipped with a warning, and the app starts without it. A plugin layer is skipped
 with a warning too when its toggle key is not one visible ASCII character (a number,
-or `"jk"`, for example), or when the key is taken: by the app, by a built-in layer,
-or by a plugin layer that was added before it. The keys the app takes are the digits,
-the keys of `app.keys` in `default.yaml` (for example `q`, `h`, `o`, `w`, `a`, `s`,
-`d`, `z`, `0`, `+`, `-`), `r`, `x`, `y`, `n`, and the keys of the built-in layers
-(`toggle_key` and `look_key` under `layers:`: `k` airports, `c` cities, `e`
-earthquakes, `l` day/night look). Two built-in layers with one key still stop the app
-with an error. Pick a letter that none of these uses, and check the list with
-`terrascope --list-keys` and `--list-layers`.
+or `"jk"`, for example).
+
+A layer's key works on the tabs that list the layer, so two layers may share a letter
+while no tab lists both. When the key is taken on one of its tabs, the layer stays on
+the map without a key, with a warning that names both layers and the tab. The keys the
+app takes on every tab are the digits, the keys of `app.keys` in `default.yaml` (for
+example `q`, `h`, `w`, `a`, `s`, `d`, `+`, `-`), `r` and `x`; on one tab only, `o`
+(PLANES), `z` (TIME), and `y` and `n` (MAP). The built-in layers have `p` and `k`
+(PLANES), `n` and `l` (TIME), and `c` and `e` (WEATHER). Two built-in layers with one key on the same tab
+still stop the app with an error. A layer whose `handle_key()` reads other keys names
+them in `extra_keys` (a tuple), so that no layer of its tabs takes them. Check the list
+with `terrascope --list-keys`, which names the tabs of each layer's key; the legend
+shows the key beside the layer's own switch.
+
 Plugin layers are drawn on top of the built-in ones, sorted by entry point name
 (first = underneath), whichever installed package registers each one. A layer
 that must be drawn over others names them in `draw_after` (a tuple of layer

@@ -447,15 +447,20 @@ remove.
 Um plugin que falha ao carregar, não é uma subclasse de `Layer` ou não consegue
 ser iniciado é ignorado com um aviso, e o app inicia sem ele. Uma camada de
 plugin também é ignorada com um aviso quando sua tecla de alternância não é um
-único caractere ASCII visível (um número, ou `"jk"`, por exemplo), ou quando a
-tecla já está em uso: pelo app, por uma camada embutida ou por uma camada de
-plugin adicionada antes dela. As teclas que o app usa são os dígitos, as teclas
-de `app.keys` em `default.yaml` (por exemplo `q`, `h`, `o`, `w`, `a`, `s`,
-`d`, `z`, `0`, `+`, `-`), `r`, `x`, `y`, `n` e as teclas das camadas embutidas
-(`toggle_key` e `look_key` em `layers:`: `k` aeroportos, `c` cidades, `e`
-sismos, `l` aparência do dia/noite). Duas camadas embutidas com a mesma tecla
-continuam interrompendo o app com um erro. Escolha uma letra que nenhuma delas
-use e confira a lista com `terrascope --list-keys` e `--list-layers`.
+único caractere ASCII visível (um número, ou `"jk"`, por exemplo).
+
+A tecla de uma camada funciona nas abas que listam a camada, então duas camadas podem
+usar a mesma letra enquanto nenhuma aba listar as duas. Quando a tecla já está em uso
+numa das abas dela, a camada continua no mapa sem tecla, com um aviso que cita as duas
+camadas e a aba. As teclas que o app usa em todas as abas são os dígitos, as teclas de
+`app.keys` em `default.yaml` (por exemplo `q`, `h`, `w`, `a`, `s`, `d`, `+`, `-`), `r` e
+`x`; numa aba só, `o` (VOOS), `z` (HORA), `y` e `n` (MAPA). As camadas embutidas têm `p`
+e `k` (VOOS), `n` e `l` (HORA), `c` e `e` (CLIMA). Duas camadas embutidas com a mesma
+tecla na mesma aba continuam interrompendo o app com um erro. Uma camada cujo
+`handle_key()` lê outras teclas as nomeia em `extra_keys` (uma tupla), para que nenhuma
+camada das abas dela as use. Confira a lista com `terrascope --list-keys`, que cita as
+abas da tecla de cada camada; a legenda mostra a tecla ao lado do interruptor da camada.
+
 As camadas de plugin são desenhadas por cima das embutidas, pelo nome do entry
 point (a primeira fica embaixo), qualquer que seja o pacote que registra cada uma.
 Uma camada que precisa ficar por cima de outras as nomeia em `draw_after` (uma

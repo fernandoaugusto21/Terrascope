@@ -85,6 +85,20 @@ def test_key_list_in_english_is_unchanged(language, capsys):
     assert "drag = pan, wheel = zoom, click = select" in out
 
 
+def test_key_list_names_the_tabs_of_a_layers_key(entry_points, fake_entry_point, language, capsys):
+    provided = [{"name": "demo", "label": "DEMO", "color": "#123456", "blurb": "x", "layers": ["basemap", "rain"]}]
+    entry_points[plugins.TAB_GROUP] = [fake_entry_point("demo", lambda: provided)]
+    i18n.activate("en")
+    cli.print_key_list([FakeLayer("rain", True, "J", "plugin:demo-dist"), FakeLayer("quiet", True, "", "plugin:x")])
+    rows = {line[:line.index("  ")]: line.split("  ", 1)[1].strip() for line in capsys.readouterr().out.splitlines()
+            if "  " in line}
+    assert rows["rain on/off"] == "j  (demo)" and "quiet on/off" not in rows
+    assert rows["planes on/off"] == "p  (planes)" and rows["timezone"] == "z  (time)" and rows["quit"] == "q"
+    i18n.activate("pt_BR")
+    cli.print_key_list([FakeLayer("rain", True, "J", "plugin:demo-dist")])
+    assert "rain ligar/desligar" in capsys.readouterr().out
+
+
 def test_every_key_action_name_is_in_the_catalogue_list():
     """Each action of app.keys is translated by --list-keys through KEY_ACTION_TEXTS,
     so pybabel extract must see it."""
