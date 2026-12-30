@@ -37,6 +37,17 @@ class InfoImage:
     width: int
     lines: tuple[tuple[tuple[str, str | None, str | None], ...], ...]
 
+class InfoValue(str):
+    """A value of Layer.info_rows() drawn in its own colour ("#rrggbb"): the text as
+    any other value, which is also all that a core without this class would draw."""
+
+    color: str
+
+    def __new__(cls, text: str, color: str) -> InfoValue:
+        value = super().__new__(cls, text)
+        value.color = color
+        return value
+
 @dataclass
 class Marker:
     x: int
@@ -353,6 +364,8 @@ class Layer:
         return []
 
     def info_rows(self) -> list[tuple[str, str]]:
+        """(label, value) rows of the info box for `selected`. A value may be an
+        InfoValue, to draw it in a colour of its own."""
         return []
 
     def info_image(self, rows: int, max_cols: int) -> InfoImage | None:

@@ -350,7 +350,7 @@ contributors. Uma aba que define `attribution` mantém o próprio texto.
 
 Importe o que o plugin precisa de `terrascope.api` (Terrascope 1.1 em diante):
 `Layer`, `LayerRender`, `Marker`, `SidebarLine`, `SliderSpec`, `PanelBox`,
-`InfoImage`, `CLICK_RADIUS`, `View`, `BRAILLE_BIT_WEIGHTS`, `WRAP_SHIFTS`,
+`InfoImage`, `InfoValue`, `CLICK_RADIUS`, `View`, `BRAILLE_BIT_WEIGHTS`, `WRAP_SHIFTS`,
 `load_places` e `MapDataError`, os tipos do clima `WeatherProvider`,
 `WeatherReading` e `WeatherFetchError`, as configurações (`CFG`, `get_path`,
 `cache_dir()`, `config_dir()`, `fetching_enabled()`, `user_agent()`), o idioma

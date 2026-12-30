@@ -21,6 +21,7 @@ from terrascope.core.config import CFG, get_path
 from terrascope.core.layer import (
     CLICK_RADIUS,
     InfoImage,
+    InfoValue,
     Layer,
     LayerRender,
     Marker,
@@ -33,7 +34,7 @@ from terrascope.core.view import BRAILLE_BIT_WEIGHTS, WRAP_SHIFTS, View
 from terrascope.core.weather_types import WeatherFetchError, WeatherProvider, WeatherReading
 
 # (major, minor): a plugin built for (1, n) works with every (1, m) where m >= n.
-API_VERSION = (1, 0)
+API_VERSION = (1, 1)
 
 
 def parse_rgba(value):
@@ -94,6 +95,7 @@ __all__ = [
     "CFG",
     "CLICK_RADIUS",
     "InfoImage",
+    "InfoValue",
     "Layer",
     "LayerRender",
     "MapDataError",
