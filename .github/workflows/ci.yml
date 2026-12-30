@@ -2,7 +2,7 @@ name: Package checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
   schedule:
     # Hosted macOS arm64 runners are often short on capacity, and a job that
