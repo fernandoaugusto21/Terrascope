@@ -347,7 +347,7 @@ contributors line. A tab that sets `attribution` keeps its own text.
 
 Import what the plugin needs from `terrascope.api` (Terrascope 1.1 and later):
 `Layer`, `LayerRender`, `Marker`, `SidebarLine`, `SliderSpec`, `PanelBox`,
-`InfoImage`, `CLICK_RADIUS`, `View`, `BRAILLE_BIT_WEIGHTS`, `WRAP_SHIFTS`,
+`InfoImage`, `InfoValue`, `CLICK_RADIUS`, `View`, `BRAILLE_BIT_WEIGHTS`, `WRAP_SHIFTS`,
 `load_places` and `MapDataError`, the weather types `WeatherProvider`,
 `WeatherReading` and `WeatherFetchError`, the settings (`CFG`, `get_path`,
 `cache_dir()`, `config_dir()`, `fetching_enabled()`, `user_agent()`), the language

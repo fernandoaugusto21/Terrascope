@@ -357,7 +357,7 @@ def draw_info_box(
 
     value_width = width if image is None else width - image.width - INFO_IMAGE_GAP
     _draw_label_value_rows(
-        window, top, left, height, value_width, rows, label_width
+        window, top, left, height, value_width, rows, label_width, colors=colors
     )
     if image is not None and colors is not None:
         _draw_info_image(window, top, left + width - 2 - image.width, height, image, colors)
@@ -425,11 +425,13 @@ def _draw_label_value_rows(
     rows: list[tuple[str, str]],
     label_width: int,
     bold_label: bool = False,
+    colors: ColorManager | None = None,
 ) -> None:
     """(label, value) rows inside a box already drawn by draw_box: the label
     column is `label_width` wide, the value wraps in whatever room is left.
     Shared by draw_info_box and draw_live_box, which only differ in where
-    label_width comes from and whether the label is bold."""
+    label_width comes from and whether the label is bold. With `colors`, an
+    InfoValue is drawn in its colour, on every line it wraps to."""
     x = left + 2
     value_x = x + label_width + 1
     value_width = max(1, width - (value_x - left) - 2)
@@ -439,9 +441,11 @@ def _draw_label_value_rows(
         if y >= top + height - 1:
             break
         safe_addstr(window, y, x, str(label)[:label_width].ljust(label_width), attrs)
+        color = getattr(value, "color", None)
+        value_attrs = colors.get_pair(color) if colors is not None and color else 0
         wrapped = wrap_value(str(value), value_width)
         for line in wrapped:
             if y >= top + height - 1:
                 break
-            safe_addstr(window, y, value_x, line)
+            safe_addstr(window, y, value_x, line, value_attrs)
             y += 1
