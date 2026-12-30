@@ -1,7 +1,7 @@
 # registry.py — THE FIXED LIST OF LAYERS
 # Responsible for: ALL_LAYER_CLASSES, the list of layer classes the app starts
 # with, and build_layers(), which instantiates them in that order and checks
-# that no two layers share a toggle key.
+# that no two layers of one tab share a key.
 # Edit this file to: add or remove a layer class from the app entirely. To
 # add a brand new layer, write its file under terrascope/layers/ first, then list
 # its class here. The order of the list is the draw order (first = underneath).
@@ -31,11 +31,10 @@ ALL_LAYER_CLASSES: tuple[type[Layer], ...] = (
 def plugin_layer_classes() -> list[tuple[type[Layer], str]]:
     """Plugin layer classes that can be added, as (class, origin). A plugin is
     skipped when its `name` is already used by a built-in layer or by an
-    earlier plugin, so --disable-layer and the tab lists stay unambiguous. Its
-    class-level toggle key is checked here as well; build_layers() checks the key
-    of each instance, which may be set in __init__."""
+    earlier plugin, so --disable-layer and the tab lists stay unambiguous. A
+    class whose toggle key is not one character is skipped here as well;
+    build_layers() checks the keys of each instance."""
     taken = {layer_class.name for layer_class in ALL_LAYER_CLASSES}
-    reserved = plugins.reserved_toggle_keys()
     accepted: list[tuple[type[Layer], str]] = []
     for layer_class, origin in plugins.load_layer_classes():
         if layer_class.name in taken:
@@ -44,7 +43,7 @@ def plugin_layer_classes() -> list[tuple[type[Layer], str]]:
                 layer_class.__name__, origin, layer_class.name,
             )
             continue
-        problem = plugins.toggle_key_problem(layer_class.toggle_key, {}, reserved)
+        problem = plugins.toggle_key_problem(layer_class.toggle_key)
         if problem is not None:
             plugins.warn("ignoring layer plugin %s (%s): %s", layer_class.__name__, origin, problem)
             continue
@@ -52,34 +51,32 @@ def plugin_layer_classes() -> list[tuple[type[Layer], str]]:
         accepted.append((layer_class, origin))
     return plugins.order_layer_classes(accepted)
 
-def check_toggle_keys(layers: list[Layer]) -> None:
-    """Two built-in layers with one toggle key are a programming error: stop."""
-    seen: dict[str, str] = {}
+def check_toggle_keys(layers: list[Layer]) -> plugins.KeyOwners:
+    """Who has each key on each tab. Two built-in layers with one key on the same
+    tab are a programming error: stop."""
+    owners = plugins.KeyOwners()
     for layer in layers:
-        key = layer.toggle_key.lower()
-        if not key:
-            continue
-        if key in seen:
-            raise ValueError(
-                f"Layers '{seen[key]}' and '{layer.name}' both use key '{key}'"
-            )
-        seen[key] = layer.name
+        clash = owners.clash(layer)
+        if clash is not None and clash[1] is not None:
+            key, other, tab = clash
+            raise ValueError(f"Layers '{other}' and '{layer.name}' both use key '{key}' on the '{tab}' tab")
+        owners.add(layer)
+    return owners
 
 def build_layers() -> list[Layer]:
     """One instance of each layer in ALL_LAYER_CLASSES, in order, then one of
     each usable plugin layer. A built-in layer that fails still raises. A plugin
     layer is skipped with a log line when its constructor fails or its toggle key
-    is not usable: not one visible character, reserved by the app or a built-in
-    layer, or already used by a layer accepted before it."""
+    is not one visible character. When its key is taken on one of its tabs, by the
+    app or by a layer accepted before it, it stays and loses the key, with a log
+    line: the legend can still switch it."""
     layers: list[Layer] = []
     for layer_class in ALL_LAYER_CLASSES:
         layer = layer_class()
         layer.origin = plugins.BUILTIN_ORIGIN
         layers.append(layer)
-    check_toggle_keys(layers)
+    owners = check_toggle_keys(layers)
 
-    taken = {layer.toggle_key.lower(): layer.name for layer in layers if layer.toggle_key}
-    reserved = plugins.reserved_toggle_keys()
     for layer_class, origin in plugin_layer_classes():
         try:
             layer = layer_class()
@@ -89,12 +86,17 @@ def build_layers() -> list[Layer]:
                 layer_class.__name__, origin, error,
             )
             continue
-        problem = plugins.toggle_key_problem(layer.toggle_key, taken, reserved)
+        problem = plugins.toggle_key_problem(layer.toggle_key)
         if problem is not None:
             plugins.warn("ignoring layer plugin %s (%s): %s", layer_class.__name__, origin, problem)
             continue
-        if layer.toggle_key:
-            taken[layer.toggle_key.lower()] = layer.name
+        clash = owners.clash(layer)
+        if clash is not None:
+            # One of extra_keys stays with the layer drawn first, which reads the key press first.
+            plugins.warn("layer %r (%s) loses a key: %s", layer.name, origin, plugins.clash_text(clash))
+            if clash[0] == str(layer.toggle_key).lower():
+                layer.toggle_key = ""
+        owners.add(layer)
         layer.origin = origin
         layers.append(layer)
     return layers

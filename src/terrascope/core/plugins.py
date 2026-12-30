@@ -148,50 +148,82 @@ def order_layer_classes(accepted: list[tuple[type, str]]) -> list[tuple[type, st
         done.add(ready)
     return [accepted[i] for i in placed]
 
-def _layer_key_settings(node: Any) -> list:
-    """The toggle_key and look_key settings anywhere under `node` (a section of
-    default.yaml), for example the airports, cities and earthquakes keys."""
-    found: list = []
-    if isinstance(node, dict):
-        for name, value in node.items():
-            if str(name).endswith(("toggle_key", "look_key")):
-                found.append(value)
-            else:
-                found.extend(_layer_key_settings(value))
-    return found
+# Keys of app.keys that the app reads on one tab only (see handle_key() in
+# app/input.py), and the fixed letters: y and n answer the border download
+# question on the MAP tab, r retries a failed download, x dismisses a status.
+TAB_ACTIONS = {"filter": "planes", "timezone": "time"}
+_FIXED_KEYS = "0123456789rx"
+_FIXED_TAB_KEYS = {"map": "yn"}
 
-def reserved_toggle_keys() -> frozenset[str]:
-    """Single characters a plugin layer may not use as its toggle key: the keys
-    the app itself reads (see app.keys in default.yaml), the digits (tabs), r, x,
-    y, n (radar refresh and other fixed keys), and the keys of the built-in
-    layers' own settings (toggle_key and look_key under layers:)."""
+def reserved_toggle_keys(tab: str | None = None) -> frozenset[str]:
+    """Single characters, in lower case, that a layer on `tab` may not use as its
+    key, because the app itself reads them there: the digits (tabs), r, x, the
+    settings under app.keys, and the few that only that tab reads. Without a tab,
+    those the app reads on every tab."""
     from terrascope.core.config import CFG
 
-    keys = set("0123456789rxyn")
-    values: list = list(CFG["app"]["keys"].values()) + _layer_key_settings(CFG["layers"])
-    for value in values:
+    keys = set(_FIXED_KEYS + _FIXED_TAB_KEYS.get(tab or "", ""))
+    for action, value in CFG["app"]["keys"].items():
+        if TAB_ACTIONS.get(action, tab) != tab:
+            continue
         for item in value if isinstance(value, (list, tuple)) else [value]:
             if item:
                 keys.update(str(item).lower())
-    return frozenset(key.lower() for key in keys)
+    return frozenset(keys)
 
-def toggle_key_problem(key: Any, taken: dict[str, str], reserved: frozenset[str]) -> str | None:
-    """Why a layer's toggle key cannot be used, or None when it can. A key is
-    empty (no key of its own) or one visible ASCII character that the app does not
-    reserve and no accepted layer uses. `taken` maps the lower-case keys of the
-    layers already accepted to their names."""
+def toggle_key_problem(key: Any) -> str | None:
+    """Why `key` cannot be a toggle key at all, or None. A key is empty (no key of
+    its own) or one visible ASCII character."""
     if key is None or key == "":
         return None
     if not isinstance(key, str):
         return f"toggle key must be one character, got {key!r}"
     if len(key) != 1 or not "!" <= key <= "~":  # one character from ! to ~: visible ASCII
         return f"toggle key must be one visible character, got {key!r}"
-    lower = key.lower()
-    if lower in reserved:
-        return f"toggle key {key!r} is used by the app or a built-in layer"
-    if lower in taken:
-        return f"toggle key {key!r} is already used by layer {taken[lower]!r}"
     return None
+
+def layer_tabs(name: str) -> list[str]:
+    """Names of the tabs that list the layer `name`: its keys work on those only."""
+    from terrascope.core import config
+
+    return [str(item["name"]) for item in config.tab_items() if name in (item.get("layers") or ())]
+
+class KeyOwners:
+    """Which layer has each key on each tab. Two layers may share a key while no tab
+    lists both."""
+
+    def __init__(self) -> None:
+        self._taken: dict[tuple[str, str], str] = {}  # (tab, key) -> layer name
+
+    @staticmethod
+    def keys_of(layer: Any) -> list[str]:
+        """The keys a layer (or its class) reads: toggle_key and extra_keys."""
+        keys = (layer.toggle_key, *getattr(layer, "extra_keys", ()))
+        return [str(key).lower() for key in keys if key]
+
+    def clash(self, layer: Any) -> tuple[str, str | None, str | None] | None:
+        """The first of the layer's keys that is taken, as (key, the layer that has
+        it or None for the app, the tab or None for every tab), or None."""
+        for key in self.keys_of(layer):
+            if key in reserved_toggle_keys():
+                return key, None, None
+            for tab in layer_tabs(layer.name):
+                if key in reserved_toggle_keys(tab):
+                    return key, None, tab
+                if (tab, key) in self._taken:
+                    return key, self._taken[tab, key], tab
+        return None
+
+    def add(self, layer: Any) -> None:
+        for tab in layer_tabs(layer.name):
+            for key in self.keys_of(layer):
+                self._taken.setdefault((tab, key), layer.name)
+
+def clash_text(clash: tuple[str, str | None, str | None]) -> str:
+    """A KeyOwners.clash() in words: "key 'j' is already used by layer 'rain' on the 'brasil' tab"."""
+    key, owner, tab = clash
+    by = f"layer {owner!r}" if owner is not None else "the app"
+    return f"key {key!r} is already used by {by}" + (f" on the {tab!r} tab" if tab is not None else "")
 
 def _text(item: dict, key: str, required: bool = False) -> str:
     value = item.get(key)

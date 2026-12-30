@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 from PIL import Image
 from terrascope.core import config
@@ -140,11 +140,22 @@ class SidebarLine:
     choices: tuple[str, ...] = ()
     choice_index: int = 0
     action: str | None = None
+    key: str = ""  # the key that does the same as a click, shown beside the choices
 
 def switched_on(layer) -> bool:
     """Whether a layer's own switch (Layer.shown) is on. A layer without one, or
     not a Layer (an older plugin), counts as on."""
     return bool(getattr(layer, "shown", True))
+
+def legend_lines_with_key(layer) -> list[SidebarLine]:
+    """The layer's legend lines, with its toggle key on the line of its own switch."""
+    key = str(getattr(layer, "toggle_key", "") or "")
+    action = getattr(layer, "switch_action", None)
+    lines = layer.legend_lines()
+    if not key or not action:
+        return lines
+    return [replace(line, key=key.upper()) if line.choices and line.action == action and not line.key else line
+            for line in lines]
 
 def legend_shown(layer) -> bool:
     """Whether a layer's legend lines go into the map's legend this frame. A layer
@@ -154,7 +165,9 @@ def legend_shown(layer) -> bool:
 
 class Layer:
     name = "layer"
-    toggle_key = ""
+    toggle_key = ""  # works on the tabs that list the layer; unique on each of them
+    # Other keys that handle_key() reads, so that no layer of the same tab takes them.
+    extra_keys: tuple[str, ...] = ()
     info_title = DEFAULT_INFO_TITLE
     enabled = True
     # Names of plugin layers this one is drawn on top of (plugins only: the

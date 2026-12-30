@@ -145,6 +145,7 @@ def _observation_rows(reading: dict) -> list[tuple[str, str]]:
 class WeatherLayer(Layer):
     name = "weather"
     toggle_key = ""  # the tab switches the layer on; C and E (below) switch its two parts
+    extra_keys = (CITY_CONFIG["toggle_key"], EARTHQUAKE_CONFIG["toggle_key"])
     enabled = WEATHER_CONFIG["enabled"]
     # Bottom row: [info of the selected city / quake | multi-day forecast]
     panel_layout = (

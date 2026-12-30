@@ -50,6 +50,7 @@ from terrascope.layers.flights.settings import (
 class FlightsLayer(Layer):
     name = "flights"
     toggle_key = FLIGHT_CONFIG["toggle_key"]
+    extra_keys = (AIRPORT_CONFIG["toggle_key"],)
     info_title = _("AIRCRAFT INFO")
     enabled = FLIGHT_CONFIG["enabled"]
     # Bottom row: [info | plane search | country filter]

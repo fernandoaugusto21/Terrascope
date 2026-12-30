@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Scope a layer's key to its tabs (#57): two layers may share a letter while no tab lists both, and the letters the app reads on one tab only (`o` on PLANES, `z` on TIME, `y` and `n` on MAP) are free on the others. A plugin layer whose key is taken on one of its tabs now stays on the map without a key, with a warning that names both layers and the tab, instead of being dropped. `Layer.extra_keys` names other keys a layer reads. The legend shows a layer's key beside its own switch, and `--list-keys` lists the plugin layers' keys and the tabs of every layer key. `testing.check_toggle_keys` checks per tab.
 - Draw a value of the info box in a colour of its own (TerrascopeRmsp#75): a layer returns `InfoValue(text, "#rrggbb")`, new in `terrascope.api` (`API_VERSION` goes to 1.1), as the value of an `info_rows()` row. It is a `str`, so everything that measures or compares rows treats it as before.
 - Add `Layer.linked_selection(item)` (TerrascopeRmsp#59): `(layer name, item)` pairs of other layers that selecting `item` selects as well. They are drawn selected and fill their layer's boxes (the forecast, for example); the info box and the selection cycle keep the clicked item, and clearing the selection clears them too. A layer that is off, or a name that no layer has, is skipped.
 - Leave a blank row between the temperature group (range and hourly chart) and the rain group (rain row and hourly chart) of each forecast day (#91); the day takes nine rows.

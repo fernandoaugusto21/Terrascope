@@ -155,37 +155,51 @@ def test_plugin_cannot_reuse_a_built_in_name(entry_points, fake_entry_point, cap
     assert "already used" in caplog.text
 
 
-@pytest.mark.parametrize("layer_class", [AppKeyLayer])
-def test_plugin_cannot_take_a_key_the_app_uses(entry_points, fake_entry_point, caplog, layer_class):
-    entry_points[plugins.LAYER_GROUP] = [fake_entry_point("appkey", layer_class)]
+def on_tab(monkeypatch, name, *layers):
+    """The built-in tab `name` lists these layers too, for this test."""
+    items = [dict(item, layers=[*item["layers"], *layers]) if item["name"] == name else item
+             for item in CFG["tabs"]["items"]]
+    monkeypatch.setitem(CFG["tabs"], "items", items)
+
+
+def built(entry_points, fake_entry_point, *classes):
+    """{name: layer} of the app's layers with these plugin classes installed."""
+    entry_points[plugins.LAYER_GROUP] = [fake_entry_point(cls.name, cls) for cls in classes]
+    return {layer.name: layer for layer in registry.build_layers()}
+
+
+def test_a_key_the_app_uses_everywhere_is_lost_but_the_layer_stays(entry_points, fake_entry_point, caplog):
     with caplog.at_level("WARNING", logger="terrascope.plugins"):
-        layers = registry.build_layers()
-    assert "appkey" not in [layer.name for layer in layers]
-    assert "used by the app" in caplog.text
+        layers = built(entry_points, fake_entry_point, AppKeyLayer)
+    assert layers["appkey"].toggle_key == ""
+    assert "layer 'appkey'" in caplog.text and "key 'r' is already used by the app" in caplog.text
 
 
-def test_plugin_with_a_built_in_layers_key_is_skipped(entry_points, fake_entry_point, caplog):
-    entry_points[plugins.LAYER_GROUP] = [fake_entry_point("clash", KeyClashLayer)]
+def test_a_built_in_layers_key_is_free_on_the_other_tabs(entry_points, fake_entry_point, monkeypatch, caplog):
+    on_tab(monkeypatch, "map", "clash")
     with caplog.at_level("WARNING", logger="terrascope.plugins"):
-        layers = registry.build_layers()
-    assert "clash" not in [layer.name for layer in layers]
-    assert "used by the app or a built-in layer" in caplog.text
+        assert built(entry_points, fake_entry_point, KeyClashLayer)["clash"].toggle_key == "P"
+    assert not caplog.text
+    on_tab(monkeypatch, "planes", "clash")
+    with caplog.at_level("WARNING", logger="terrascope.plugins"):
+        assert built(entry_points, fake_entry_point, KeyClashLayer)["clash"].toggle_key == ""
+    assert "key 'p' is already used by layer 'flights' on the 'planes' tab" in caplog.text
 
 
-def test_second_plugin_with_the_same_key_is_skipped_and_the_first_kept(entry_points, fake_entry_point, caplog):
+def test_two_plugins_share_a_key_until_a_tab_lists_both(entry_points, fake_entry_point, monkeypatch, caplog):
     second = type("SecondDemo", (DemoLayer,), {"name": "second-demo"})
-    entry_points[plugins.LAYER_GROUP] = [
-        fake_entry_point("demo", DemoLayer),
-        fake_entry_point("second", second),
-    ]
+    on_tab(monkeypatch, "map", "demo")
+    on_tab(monkeypatch, "time", "second-demo")
+    layers = built(entry_points, fake_entry_point, DemoLayer, second)
+    assert layers["demo"].toggle_key == layers["second-demo"].toggle_key == "j"
+    on_tab(monkeypatch, "time", "demo")
     with caplog.at_level("WARNING", logger="terrascope.plugins"):
-        names = [layer.name for layer in registry.build_layers()]
-    assert names[-1] == "demo"
-    assert "second-demo" not in names
-    assert "already used by layer 'demo'" in caplog.text
+        layers = built(entry_points, fake_entry_point, DemoLayer, second)
+    assert (layers["demo"].toggle_key, layers["second-demo"].toggle_key) == ("j", "")
+    assert "layer 'second-demo'" in caplog.text and "layer 'demo' on the 'time' tab" in caplog.text
 
 
-def test_two_built_in_layers_with_one_key_are_still_an_error(monkeypatch):
+def test_two_built_in_layers_with_one_key_on_a_tab_are_still_an_error(monkeypatch):
     class SameKeyLayer(Layer):
         name = "same-key"
         toggle_key = "j"
@@ -194,20 +208,21 @@ def test_two_built_in_layers_with_one_key_are_still_an_error(monkeypatch):
             return LayerRender(None, "#000000")
 
     monkeypatch.setattr(registry, "ALL_LAYER_CLASSES", (DemoLayer, SameKeyLayer))
-    with pytest.raises(ValueError, match="both use key 'j'"):
+    on_tab(monkeypatch, "map", "demo", "same-key")
+    with pytest.raises(ValueError, match="both use key 'j' on the 'map' tab"):
         registry.build_layers()
 
 
-@pytest.mark.parametrize("key", ["k", "c", "e", "l"])
-def test_plugin_cannot_take_a_built_in_layers_own_key(entry_points, fake_entry_point, caplog, key):
-    """k (airports), c (cities), e (earthquakes) and l (day/night look) are read by
-    built-in layers, not by app.keys, so they are reserved from their settings."""
-    clash = type("KeyClash", (DemoLayer,), {"name": f"clash-{key}", "toggle_key": key})
-    entry_points[plugins.LAYER_GROUP] = [fake_entry_point("clash", clash)]
+@pytest.mark.parametrize("key, tab, owner", [("k", "planes", "flights"), ("c", "weather", "weather"),
+                                             ("e", "weather", "weather"), ("l", "time", "night")])
+def test_the_other_keys_of_the_built_in_layers_are_theirs_on_their_tab(entry_points, fake_entry_point, monkeypatch,
+                                                                       caplog, key, tab, owner):
+    """k (airports), c (cities), e (earthquakes) and l (day/night look): extra_keys."""
+    clash = type("KeyClash", (DemoLayer,), {"name": "clash-key", "toggle_key": key})
+    on_tab(monkeypatch, tab, "clash-key")
     with caplog.at_level("WARNING", logger="terrascope.plugins"):
-        names = [layer.name for layer in registry.build_layers()]
-    assert f"clash-{key}" not in names
-    assert "used by the app or a built-in layer" in caplog.text
+        assert built(entry_points, fake_entry_point, clash)["clash-key"].toggle_key == ""
+    assert f"already used by layer {owner!r} on the {tab!r} tab" in caplog.text
 
 
 @pytest.mark.parametrize("key", [5, b"k", "jk", " ", "\n", "ñ"])
@@ -235,11 +250,20 @@ def test_toggle_key_set_in_init_is_checked_as_well(entry_points, fake_entry_poin
     assert "toggle key must be one character" in caplog.text
 
 
-def test_reserved_keys_cover_the_app_keys_digits_and_fixed_letters(entry_points):
-    reserved = plugins.reserved_toggle_keys()
-    for key in ("q", "h", "o", "w", "a", "s", "d", "z", "0", "1", "9", "r", "x", "y", "n", "+", "["):
-        assert key in reserved, key
-    assert "v" not in reserved and "j" not in reserved
+def test_reserved_keys_are_the_apps_own_on_each_tab(entry_points):
+    everywhere = plugins.reserved_toggle_keys()
+    for key in ("q", "h", "w", "a", "s", "d", "0", "1", "9", "r", "x", "+", "[", ";"):
+        assert key in everywhere, key
+    assert not everywhere & set("vjozyn")
+    own = {tab: plugins.reserved_toggle_keys(tab) - everywhere for tab in ("map", "time", "weather", "planes")}
+    assert own == {"map": {"y", "n"}, "time": {"z"}, "weather": set(), "planes": {"o"}}
+
+
+def test_a_key_moved_by_the_user_is_reserved_where_the_app_reads_it(entry_points, monkeypatch):
+    monkeypatch.setitem(CFG["app"]["keys"], "timezone", "t")
+    monkeypatch.setitem(CFG["app"]["keys"], "quit", ["q", "V"])
+    assert "t" in plugins.reserved_toggle_keys("time") and "t" not in plugins.reserved_toggle_keys("map")
+    assert "v" in plugins.reserved_toggle_keys()
 
 
 # ---- tabs ----------------------------------------------------------------

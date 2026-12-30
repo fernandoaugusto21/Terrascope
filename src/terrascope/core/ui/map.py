@@ -527,6 +527,8 @@ def _legend_header(line) -> tuple[LegendSegments, LegendSegments]:
         rest.append((" ", None, 0))
         rest.append((line.swatch_glyph, swatch, 0))
     if line.choices:  # a clickable toggle: "[ TINT  FILL ]" with the active one lit
+        if line.key:
+            rest.append((f" {line.key} ", None, DIM_ATTR))
         rest.append(("[", None, DIM_ATTR))
         for index, choice in enumerate(line.choices):
             lit = index == line.choice_index

@@ -209,19 +209,22 @@ def check_entry_points(distribution: str, layers: Iterable[str] = (), tabs: Iter
 
 
 def check_toggle_keys(*distributions: str) -> None:
-    """The core accepts the toggle key of every layer these distributions register,
-    checked in order, so a key used by an earlier distribution counts as taken."""
-    from terrascope.core import plugins
+    """The core accepts the keys of every layer these distributions register, checked
+    in order after the built-in layers. A key has to be free on each installed tab
+    that lists the layer; two layers may share one while no tab lists both."""
+    from terrascope.core import plugins, registry
 
-    reserved = plugins.reserved_toggle_keys()
-    taken: dict[str, str] = {}
+    owners = plugins.KeyOwners()
+    for built_in in registry.ALL_LAYER_CLASSES:
+        owners.add(built_in)
     for distribution in distributions:
         for entry_point in _entry_points(plugins.LAYER_GROUP, distribution):
             layer = entry_point.load()
-            problem = plugins.toggle_key_problem(layer.toggle_key, taken, reserved)
+            problem = plugins.toggle_key_problem(layer.toggle_key)
             assert problem is None, f"{entry_point.name}: {problem}"
-            if layer.toggle_key:
-                taken[layer.toggle_key.lower()] = entry_point.name
+            clash = owners.clash(layer)
+            assert clash is None, f"{entry_point.name}: {plugins.clash_text(clash)}"
+            owners.add(layer)
 
 
 def check_tab(tab: dict, credited: Iterable[type] = ()) -> None:
